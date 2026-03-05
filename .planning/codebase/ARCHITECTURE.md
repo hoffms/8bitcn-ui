@@ -1,168 +1,177 @@
 # Architecture
 
-**Analysis Date:** 2026-02-15
+**Analysis Date:** 2026-03-04
 
 ## Pattern Overview
 
-**Overall:** Next.js App Router with Component Library + Documentation Site hybrid. The application serves dual purposes: (1) a shareable component library distribution platform (`CypherCN`) and (2) a component showcase/documentation site built with the components themselves.
+**Overall:** Next.js App Router with component-driven architecture and content-as-code documentation.
 
 **Key Characteristics:**
-- Next.js 16 App Router (SSR/SSG hybrid)
-- Component-driven UI with Radix UI primitives as foundation
-- Terminal/cyberpunk aesthetic applied as styling layer over standard components
-- MDX-based documentation (Fumadocs integration)
-- Server actions for database operations
-- Database persistence for user submissions (projects)
-- Client-side theme management with next-themes
-- No traditional API layer - uses Fumadocs search API
+- Server components for data fetching and documentation rendering
+- Client components for interactive UI and state management
+- Terminal/cyberpunk aesthetic applied as wrapper layer over base UI components
+- MDX-based documentation system with fumadocs integration
+- Registry pattern for distributing UI components as installable packages
 
 ## Layers
 
-**Presentation Layer (Client & Server Components):**
-- Purpose: Render UI to users, handle interactions, manage visual state
-- Location: `app/` (Next.js pages), `components/` (reusable UI)
-- Contains: Page components, layout wrappers, UI component implementations
-- Depends on: Radix UI primitives, theme utilities, form handling (TanStack Form)
-- Used by: Browser/HTTP clients
+**Presentation Layer (UI Components):**
+- Purpose: Reusable, styled UI building blocks
+- Location: `components/ui/` (base components), `components/ui/cypher/` (themed variants)
+- Contains: Button, Card, Dialog, Form inputs, Tables, Charts, and specialized gaming/terminal components
+- Depends on: Radix UI primitives, Tailwind CSS, class-variance-authority for variants
+- Used by: Page components, examples, blocks
 
-**Component Library Layer:**
-- Purpose: Provide reusable, themed UI components for both internal use and external distribution
-- Location: `components/ui/` with `cypher/` (terminal-styled) and `protheus/` (alternative theme) subdirectories
-- Contains: CVA-based component variants, styled primitives, game-themed components (health bars, mana bars)
-- Depends on: Radix UI, class-variance-authority, Tailwind CSS
-- Used by: All page components and documentation examples
+**Application Pages Layer:**
+- Purpose: Route handlers and page components that compose features
+- Location: `app/` (Next.js App Router structure)
+- Contains: Page components (`.tsx`), API routes (`.ts`), layouts, and dynamic routes
+- Depends on: Components, lib utilities, documentation sources
+- Used by: Next.js router, end users accessing URLs
 
-**Business Logic & Data Access:**
-- Purpose: Handle server-side operations, database queries, data validation
-- Location: `server/` (server actions), `db/` (Drizzle ORM + schema)
-- Contains: `createProject()` server action, Drizzle schema definitions
-- Depends on: Neon serverless database, Drizzle ORM, Zod validation
-- Used by: Form submissions (profile creator, project submissions)
+**Theming & Styling Layer:**
+- Purpose: Terminal/cyberpunk aesthetic application and theme management
+- Location: `lib/themes.ts`, `components/theme-provider.tsx`, `components/active-theme.tsx`, `components/ui/cypher/styles/cyberpunk.css`
+- Contains: Theme definitions, CSS variables, the "CypherCN" font styling
+- Depends on: next-themes, Tailwind CSS custom properties
+- Used by: All components via className application
 
-**Documentation & Content:**
-- Purpose: Provide searchable, browseable documentation for components and patterns
-- Location: `content/docs/` (MDX), `lib/source.ts` (Fumadocs loader)
-- Contains: Component docs, block patterns, integration guides
-- Depends on: Fumadocs core, MDX processing
-- Used by: `/docs` routes, search functionality
+**Documentation & Content Layer:**
+- Purpose: MDX-based documentation and component showcase
+- Location: `content/docs/` (markdown/MDX files), `app/docs/[[...slug]]/page.tsx` (renderer)
+- Contains: Component documentation, block examples, guides
+- Depends on: fumadocs-core, fumadocs-ui, fumadocs-mdx
+- Used by: Docs pages, search indexing
 
-**Utilities & Configuration:**
-- Purpose: Cross-cutting concerns - theming, styling, metadata, code highlighting
-- Location: `lib/` (utilities), `config/` (navigation), `types/`
-- Contains: `cn()` merge utility, theme definitions, syntax highlighting, metadata templates
-- Depends on: clsx, tailwind-merge, Shiki
-- Used by: All components
+**Registry & Distribution Layer:**
+- Purpose: Package distribution system for component installation
+- Location: `registry.json` (root), `lib/package.ts` (package loader), `app/r/[component]/route.ts` (API endpoint)
+- Contains: Component metadata, file paths, installation instructions
+- Depends on: Node.js filesystem, shadcn registry schema
+- Used by: External tools (shadcn/ui or similar installers), developers copying components
+
+**Utility & Configuration Layer:**
+- Purpose: Shared helpers, constants, and type definitions
+- Location: `lib/` (utilities), `config/` (navigation/site config), `types/` (TypeScript definitions), `hooks/` (React hooks)
+- Contains: Class merging (`cn`), metadata generation, navigation structure, theme constants
+- Depends on: clsx, tailwind-merge, Next.js types
+- Used by: All layers
 
 ## Data Flow
 
-**Component Showcase Flow:**
-1. User visits `/` (home page)
-2. `app/page.tsx` renders `ComponentShowcase` from `components/examples/`
-3. Examples display terminal-styled components using `cypher/` variants
-4. Styling applied via CVA and Tailwind, with cyberpunk animations
+**Component Discovery & Rendering:**
 
-**Project Submission Flow:**
-1. User navigates to `/submit-project`
-2. `app/submit-project/page.tsx` renders `SubmitProjectForm`
-3. Form uses TanStack Form + Zod validation
-4. On submit, calls server action `createProject()` in `server/projects.ts`
-5. Server action queries database via Drizzle ORM
-6. Returns success or error message via toast notification (Sonner)
+1. User navigates to `/docs/components/button`
+2. Next.js matches route to `app/docs/[[...slug]]/page.tsx`
+3. `generateStaticParams()` uses `source.generateParams()` to create static routes from MDX files in `content/docs/`
+4. `generateMetadata()` fetches page from `source.getPage(slug)` to build SEO metadata
+5. MDX content is rendered with components defined in `mdx-components.tsx`
+6. Interactive examples from `components/examples/` are embedded in the documentation
 
-**Documentation Browse Flow:**
-1. User navigates to `/docs` or uses search dialog
-2. `app/docs/layout.tsx` loads page tree from `lib/source.ts`
-3. Fumadocs processes MDX from `content/docs/`
-4. Page renders with sidebar navigation
-5. Code examples execute via `ComponentShowcase` and example components
+**Registry Download Flow:**
 
-**Search Flow:**
-1. User opens search dialog (keyboard shortcut or header button)
-2. `SearchDialog` component uses Fumadocs search integration
-3. `/api/search` route uses Orama (full-text search) over Fumadocs source
-4. Results filtered to component docs, blocks, and guides
+1. External tool requests `/r/button.json`
+2. `app/r/[component]/route.ts` validates `.json` suffix
+3. Calls `getPackage(packageName)` from `lib/package.ts`
+4. Reads `registry.json` to find package metadata
+5. Loads actual file contents from disk for each file in the package
+6. Returns complete package with code as JSON response
+7. Analytics tracked via `@vercel/analytics/server`
 
-**State Management Flow:**
-1. Theme state: `ActiveThemeProvider` + `next-themes` in `components/theme-provider.tsx`
-2. URL state: `useQueryStates()` from `nuqs` for profile creator customization
-3. Form state: TanStack Form for submit-project and profile creation forms
-4. No global client state management - primarily URL and provider-based
+**Theme Application Flow:**
+
+1. Root layout wraps children with `ThemeProvider` (next-themes)
+2. `ActiveThemeProvider` manages current active theme state
+3. Components use `cn()` to merge base styles with theme-specific classes
+4. Cypher-themed components (`components/ui/cypher/*`) wrap base components and add terminal styling
+5. `lib/themes.ts` exports theme definitions used by theme selector
+6. CSS variables apply theme colors to entire document
+
+**State Management:**
+
+- Server state: MDX content, registry data (SSG/SSR)
+- Client state: Theme selection (persisted via localStorage via next-themes), UI interactions (modals, drawers, dropdowns)
+- URL state: Search queries, component filters (via nuqs - Next.js URL search params)
+- Analytics state: Tracked via @vercel/analytics and @wandry/analytics-sdk
 
 ## Key Abstractions
 
-**CVA Variant System:**
-- Purpose: Define component styling variations cleanly and type-safely
+**Component Variant Pattern:**
+
+- Purpose: Support multiple visual styles of the same component
 - Examples: `components/ui/cypher/button.tsx`, `components/ui/cypher/card.tsx`
-- Pattern: Export `buttonVariants = cva()` with variants object, use in component props
-- Applied to: Buttons (size, variant, font, glow), cards (terminal, ASCII, double borders), progress bars
+- Pattern: Base component from `components/ui/` wrapped in a Cypher variant that applies terminal aesthetic via CVA variants and custom styling
 
-**Terminal Styling Layer:**
-- Purpose: Apply retro/cyberpunk aesthetic consistently across components
-- Examples: `components/ui/cypher/styles/cyberpunk.css`, Phosphor glow effects, scanlines
-- Pattern: CSS utility classes applied to components, font variants (cyphercn, cyphercn-normal)
-- Used by: All cypher/* components, theme system
+**Cypher Styling Pattern:**
 
-**Server Actions Pattern:**
-- Purpose: Safely call database operations from client components
-- Examples: `server/projects.ts::createProject()`
-- Pattern: Mark function with `"use server"`, take validated input, return result or error string
-- Security: Server actions validate with Zod, prevent duplicate entries
+- Purpose: Create "terminal" aesthetic variants of UI components
+- Examples: Button with `[text]` bracket wrapping, glow effects, rounded-none corners, monospace fonts
+- Pattern: Import base component, apply `cyphercn` class for font, add CSS custom properties for glow effects via `cyberpunk.css`
 
-**Component Showcases:**
-- Purpose: Live examples of components in the documentation
-- Examples: `components/examples/component-showcase.tsx`, `components/examples/theme-selector.tsx`
-- Pattern: Standalone React components that render component variations
-- Integration: Embedded in documentation pages and home page
+**Block Components:**
+
+- Purpose: Pre-built page layouts for specific use cases (gaming, dashboards, authentication)
+- Examples: `components/ui/cypher/blocks/main-menu.tsx`, `components/ui/cypher/blocks/character-sheet.tsx`
+- Pattern: Composed from multiple UI components, self-contained units documenting in `content/docs/blocks/`
+
+**MDX Integration Pattern:**
+
+- Purpose: Embed interactive components directly in documentation
+- Examples: Component previews in `/docs/components/*` pages
+- Pattern: Define custom MDX components in `mdx-components.tsx`, use them in `.mdx` files with `<ComponentPreview />` and code blocks
 
 ## Entry Points
 
-**Home/Marketing:**
-- Location: `app/page.tsx`
-- Triggers: Direct visit to `/`
-- Responsibilities: Display value proposition, component showcase, project submission CTA
+**Web Application:**
+- Location: `app/layout.tsx` (root) → `app/page.tsx` (home)
+- Triggers: Browser navigation to `/`
+- Responsibilities: Root layout with providers, theme setup, header/footer, sidebar management; home page with showcase and project submission CTA
 
-**Documentation:**
-- Location: `app/docs/layout.tsx`, `app/docs/[[...slug]]/page.tsx`
-- Triggers: Navigate to `/docs/*`
-- Responsibilities: Load and render MDX content, sidebar navigation, code examples
+**Documentation Pages:**
+- Location: `app/docs/[[...slug]]/page.tsx`
+- Triggers: Navigation to `/docs/**` routes
+- Responsibilities: Render MDX content, generate metadata, show navigation breadcrumbs, display copy buttons, generate static params
 
-**Component Gallery:**
-- Location: `app/r/[component]/page.tsx`
-- Triggers: Navigate to `/r/{component-name}`
-- Responsibilities: Display individual component docs from registry
+**Registry API:**
+- Location: `app/r/[component]/route.ts`
+- Triggers: HTTP GET to `/r/{component}.json`
+- Responsibilities: Validate request, load component metadata and files, return JSON, track analytics
 
-**Dashboard:**
-- Location: `app/dashboard/page.tsx`
-- Triggers: Navigate to `/dashboard`
-- Responsibilities: Demonstrate sidebar layout, data table, charts using cypher components
+**Search API:**
+- Location: `app/api/search/route.ts`
+- Triggers: Search queries from documentation
+- Responsibilities: Index MDX content using Orama, return search results
 
-**Special Pages:**
-- Theme Selector: `app/themes/page.tsx` - demonstrates all available theme variants
-- Profile Creator: `app/profile-creator/page.tsx` - interactive profile card builder
-- Character Sheet: `app/character-sheet/page.tsx` - gaming-themed form example
-- Submit Project: `app/submit-project/page.tsx` - project submission form
+**Component Showcase:**
+- Location: `app/page.tsx` (embedded), `components/examples/component-showcase.tsx`
+- Triggers: Home page load, dashboard access
+- Responsibilities: Display interactive examples of UI components, allow theme switching
 
 ## Error Handling
 
-**Strategy:** Client-side toasts for user feedback, server-side try-catch with error messages returned to client.
+**Strategy:** Graceful fallbacks with user-friendly error states.
 
 **Patterns:**
-- Form validation: Zod schema validation before submission, field-level error display
-- Server errors: Try-catch in server actions, return error string to client
-- Toast notifications: Sonner toast for success/error feedback
-- Duplicate entries: Database check before insert, returns error message
-- Not found: `app/not-found.tsx` with terminal-styled fallback UI
+- 404 handling: `app/not-found.tsx` for unmapped routes; `notFound()` for missing docs
+- API errors: Try-catch blocks with console.error logging (e.g., in `app/r/[component]/route.ts`)
+- Validation: Zod schemas for component names and route parameters
+- Analytics: Errors caught but don't break page rendering (`await track()` wrapped in try-catch)
 
 ## Cross-Cutting Concerns
 
-**Logging:** Console-based (development) and Vercel analytics (production via `@vercel/analytics`)
+**Logging:** Minimal - uses console.error for API failures and development issues. Production analytics via @vercel/analytics and @wandry/analytics-sdk.
 
-**Validation:** Zod schemas for form inputs (project name, URL validation with regex), database schema validation via Drizzle
+**Validation:** Zod for runtime validation of component names, route params, and form inputs (e.g., `submit-project-form.tsx`).
 
-**Authentication:** Not implemented - project submissions are unauthenticated but rate-limited by database constraints (duplicate check)
+**Authentication:** Not implemented - site is public. User state managed only for theme selection.
 
-**Theming:** next-themes provider wraps entire app, stores preference in localStorage, supports system theme detection. CypherCN variants applied as CSS classes.
+**Performance:**
+- Static site generation (SSG) via `generateStaticParams()` for docs
+- Server components by default for faster initial loads
+- Component caching enabled in next.config (`cacheComponents: true`)
+- Image optimization via Next.js Image component
+- Markdown processed at build time via fumadocs-mdx
 
 ---
 
-*Architecture analysis: 2026-02-15*
+*Architecture analysis: 2026-03-04*

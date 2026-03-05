@@ -1,184 +1,302 @@
 # Codebase Concerns
 
-**Analysis Date:** 2026-02-15
+**Analysis Date:** 2026-03-04
 
-## Tech Debt
+## Architectural Issues
 
-**Large component files with multiple responsibilities:**
-- Issue: `components/data-table.tsx` (799 lines), `components/profile-creator.tsx` (551 lines), and `components/ui/cypher/blocks/character-sheet.tsx` (410 lines) combine multiple features in single files making them difficult to maintain and test
-- Files: `components/data-table.tsx`, `components/profile-creator.tsx`, `components/ui/cypher/blocks/character-sheet.tsx`
-- Impact: Changes to one feature require modifying large, complex files; testing becomes harder; code reuse is limited
-- Fix approach: Split these into smaller, focused components. For example, extract drag-handle logic from data-table, extract file upload and URL parsing logic from profile-creator, extract menu and stat displays from character-sheet
+**Massive Component Duplication:**
+- Issue: Complete duplication of 58 base UI components in `components/ui/cypher/` folder
+- Files:
+  - Base components: `components/ui/accordion.tsx`, `components/ui/alert.tsx`, `components/ui/avatar.tsx`, `components/ui/badge.tsx`, `components/ui/button.tsx`, `components/ui/card.tsx`, `components/ui/carousel.tsx`, `components/ui/chart.tsx`, etc. (58 files)
+  - Cypher variants: `components/ui/cypher/accordion.tsx`, `components/ui/cypher/alert.tsx`, `components/ui/cypher/avatar.tsx`, etc. (85 files total including blocks)
+- Impact: Maintenance nightmare - any bug fix or improvement must be applied in two places. Component API changes require synchronization. Cognitive overhead when deciding which variant to use
+- Fix approach:
+  1. Consolidate components into single source of truth with theme/styling variants
+  2. Use CSS classes or composition to apply "cypher" styling without duplicating code
+  3. Move theme-specific styling to CSS modules or Tailwind configuration
+  4. Consider using component wrapper pattern instead of full duplication
 
-**Theme configuration as raw CSS in TypeScript:**
-- Issue: `lib/themes.ts` (484 lines) stores all theme color definitions as raw CSS strings embedded in TypeScript objects. This creates maintenance burden when updating color schemes
-- Files: `lib/themes.ts`
-- Impact: Theme changes require modifying the file across multiple theme objects; risk of inconsistent values; hard to validate theme colors programmatically
-- Fix approach: Extract theme definitions to a JSON schema file and parse at build time, or create a theme builder function that generates CSS from structured objects
+**Mixed Import Paths in Cypher Components:**
+- Issue: `components/ui/cypher/sidebar.tsx` imports from both base and cypher variants inconsistently
+- Files: `components/ui/cypher/sidebar.tsx`
+  - Line 6: `import { Button } from "@/components/ui/button"` (base)
+  - Line 14: `import { Input } from "@/components/ui/input"` (base)
+  - Line 15: `import { Separator } from "@/components/ui/separator"` (base)
+  - Line 22: `import { Tooltip, TooltipContent, ... } from "@/components/ui/tooltip"` (base)
+  - Line 13: `import { Sheet, ... } from "@/components/ui/cypher/sheet"` (cypher)
+- Impact: Inconsistent component usage creates confusion about which version should be used. Makes refactoring harder
+- Fix approach: Standardize on using cypher versions throughout, or consolidate all imports to base with clear theming pattern
 
-**Unfinished placeholder console.log statements:**
-- Issue: Debug/placeholder `console.log()` calls left in components intended for user interaction
-- Files: `components/ui/cypher/blocks/main-menu.tsx` (5 instances), `components/ui/cypher/blocks/pause-menu.tsx` (3 instances), `components/ui/cypher/carousel.tsx` (2 instances), `components/examples/save-slots.tsx` (2 instances)
-- Impact: Console pollution in production; menu items don't perform actions; carousel debug info leaks to users
-- Fix approach: Replace console.log with actual event handlers or action callbacks; use toast notifications instead of console output for user feedback
+## Component-Specific Issues
 
-**biome-ignore linting directive without clear justification:**
-- Issue: `components/profile-creator.tsx` line 3 uses `biome-ignore lint/performance/noNamespaceImport` for html-to-image library namespace import
-- Files: `components/profile-creator.tsx`
-- Impact: Disables important performance linting; sets precedent for ignoring checks; masks potential optimization opportunities
-- Fix approach: Document why namespace imports are necessary for this library (likely exports-only design), or refactor to use named imports if possible
+**DataTable Form Submissions Not Captured:**
+- Issue: Form elements in `components/data-table.tsx` submit without saving values
+- Files: `components/data-table.tsx` lines 189-206 and 213-231
+- Problem:
+  - `<Input defaultValue={row.original.target} />` and `<Input defaultValue={row.original.limit} />` are uncontrolled components
+  - Form submission only shows a toast message with a fake 1-second promise
+  - No actual data capture or validation
+  - Input field changes are not tracked or sent anywhere
+- Impact: Users cannot actually edit Target and Limit values; changes are silently discarded
+- Fix approach:
+  1. Convert to controlled components with `value` and `onChange` handlers
+  2. Implement actual form submission handler that captures and saves input values
+  3. Add form validation before submission
+  4. Store edited values in parent component state or database
 
-## Known Bugs
+**Uncontrolled Select Component in DataTable:**
+- Issue: Select element in reviewer column has no change handler
+- Files: `components/data-table.tsx` line 248-261
+- Problem:
+  - `<Select>` component has no `onValueChange` handler
+  - Selected reviewer value is never captured
+  - No state management for which reviewer was selected
+  - Changing the select does nothing
+- Impact: Users cannot assign reviewers through the UI
+- Fix approach:
+  1. Add state to track reviewer selection in parent or component
+  2. Add `onValueChange` handler to Select component
+  3. Update row data when reviewer is selected
+  4. Add visual feedback confirming the change
 
-**Profile image upload CSP workaround mentions potential issues:**
-- Symptoms: Comments indicate data: URLs are used to avoid CSP issues with blob: URLs in some setups
-- Files: `components/profile-creator.tsx` lines 47-48
-- Trigger: Uploading image files in environments with strict Content-Security-Policy
-- Workaround: Converting file uploads to data URLs instead of using blob URLs; may cause performance issues with large images
+**Console.error Called on Production Code Path:**
+- Issue: Error logging in profile-creator component
+- Files: `components/profile-creator.tsx` line 325
+- Problem: `console.error("html-to-image failed", e)` is in catch block, remains in production
+- Impact: Production code logs to browser console, may expose sensitive error details to end users
+- Fix approach:
+  1. Remove console.error or use error reporting service (Sentry, etc.)
+  2. Use app logging infrastructure instead of console
+  3. Only log to console in development mode
 
-**Carousel debug logging in production:**
-- Symptoms: Carousel component logs "scrolled prev" and "scrolled next" to console on every scroll
-- Files: `components/ui/cypher/carousel.tsx` lines 82, 87
-- Trigger: User scrolls through carousel
-- Workaround: These are hardcoded debug statements with no flag to disable; logging happens regardless of environment
-
-## Security Considerations
-
-**Type checking bypassed in build/documentation system:**
-- Risk: Three files (`/.source/dynamic.ts`, `/.source/browser.ts`, `/.source/server.ts`) use `@ts-nocheck` directives, potentially hiding type issues in doc generation code
-- Files: `.source/dynamic.ts`, `.source/browser.ts`, `.source/server.ts`
-- Current mitigation: Files are part of Fumadocs MDX processing (auto-generated/managed), not core application code
-- Recommendations: Ensure these auto-generated files don't introduce untyped dependencies into component code; run type checking on generated registry endpoints
-
-**Error handling in API routes with limited context:**
-- Risk: Registry and RSS endpoints log errors to console without sanitizing potentially sensitive information
-- Files: `app/r/registry.json/route.ts`, `app/r/[component]/route.ts`, `app/rss.xml/route.ts`
-- Current mitigation: Server-side only, not exposed to client
-- Recommendations: Add structured error logging; distinguish between user-facing errors and system errors; consider error boundaries for registry fetches
+**Unhandled Fetch Promise in GoogleFonts:**
+- Issue: Fetch response not checked for success status
+- Files: `components/profile-creator.tsx` lines 289-291
+- Problem:
+  ```typescript
+  let fontCss = await fetch(
+    "https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
+  ).then((r) => r.text());
+  ```
+  - Does not check `r.ok` or status code
+  - If fetch fails or returns 404, `.text()` is called on error response
+  - Error handling only catches exceptions, not HTTP error responses
+- Impact: May silently fail to load Google Fonts, falling back to system fonts with no notification
+- Fix approach:
+  1. Check `response.ok` before calling `.text()`
+  2. Throw error explicitly for non-2xx status codes
+  3. Add specific error handling for network timeouts
+  4. Provide user feedback if font loading fails
 
 ## Performance Bottlenecks
 
-**Profile card code generation creates large HTML strings:**
-- Problem: `generateProfileCardCode()` in `profile-creator.tsx` (lines 75-250+) constructs lengthy HTML via string concatenation for GitHub SVG icons
-- Files: `components/profile-creator.tsx`
-- Cause: GitHub icon is inlined as 50+ SVG rect elements hardcoded in TypeScript template string
-- Improvement path: Extract GitHub icon as a separate SVG asset or use a simple SVG component; cache generated code to avoid re-rendering on every state change
+**Large Component Files:**
+- Issue: Several component files exceed 700+ lines
+- Files:
+  - `components/data-table.tsx` (799 lines) - entire table logic in one component
+  - `components/ui/sidebar.tsx` (726 lines)
+  - `components/ui/cypher/sidebar.tsx` (720 lines)
+  - `components/examples/component-showcase.tsx` (708 lines)
+  - `components/profile-creator.tsx` (551 lines)
+  - `lib/themes.ts` (484 lines)
+- Impact: Cognitive complexity, harder to test, more difficult to maintain, slower to parse
+- Fix approach:
+  1. Break data-table into separate components: `DataTableHeader`, `DataTableBody`, `DataTableFooter`, `DataTableCell` variants
+  2. Extract form handling to custom hooks (useTableFormSubmit)
+  3. Extract column definitions to separate file or factory function
+  4. Break sidebar into smaller components (SidebarTrigger, SidebarContent, etc.)
 
-**Drag-and-drop table re-renders all rows on sort:**
-- Problem: Data table uses DndContext which may cause full re-render on every drag operation
-- Files: `components/data-table.tsx`
-- Cause: DragEndEvent handler calls arrayMove which recreates entire data array
-- Improvement path: Use React Table's built-in sorting/reordering without full re-render; consider memo() on row components; implement virtual scrolling for large datasets
-
-**Chart component creates inline CSS on every render:**
-- Problem: `ChartStyle` component in `ui/cypher/chart.tsx` filters config and generates CSS dynamically
-- Files: `components/ui/cypher/chart.tsx`
-- Cause: No memoization of colorConfig filtering or CSS generation
-- Improvement path: Memoize colorConfig calculation; generate CSS once at component mount; use CSS custom properties instead of inline style generation
-
-**Theme system with 6 full color variants:**
-- Problem: `lib/themes.ts` stores complete CSS for 6 separate themes (green, amber, cyan, red, white, orange), each with light/dark variants = 12 full theme objects
-- Files: `lib/themes.ts` (484 lines for static theme definitions)
-- Cause: Each theme is a complete CSS string with all CSS custom properties defined
-- Improvement path: Use CSS custom properties inheritance and theme switching classes instead of full CSS strings; generate themes from color primitives
+**Base64 Font Encoding in Client Component:**
+- Issue: Converting Google Fonts to base64 client-side during image generation
+- Files: `components/profile-creator.tsx` lines 289-303
+- Problem:
+  - Fetching font file from Google Fonts API on every profile card download
+  - Converting to base64 via `btoa(String.fromCharCode(...))` creates temporary array buffers
+  - Memory spike for large font files
+  - Network request on every operation
+- Impact: Slow profile card download, poor user experience, unnecessary network calls
+- Fix approach:
+  1. Pre-embed fonts at build time or serve from local assets
+  2. Use Server Component to pre-process fonts
+  3. Cache font data in localStorage to avoid re-fetching
+  4. Consider using system fonts as fallback instead of embedding
 
 ## Fragile Areas
 
-**Profile creator depends on browser FileReader API with no error boundary:**
-- Files: `components/profile-creator.tsx` (lines 439-454)
-- Why fragile: File upload logic has try/catch in crop handler but not in main file upload; FileReader.onload has no error handling; type coercion on line 448 (`String(reader.result || "")`) could mask errors
-- Safe modification: Add proper error handling to reader.onerror; validate file types before attempting to read; add unit tests for file upload scenarios
-- Test coverage: No unit tests found for file upload; manually tested only
+**Profile Creator Image Export Pipeline:**
+- Files: `components/profile-creator.tsx` (getImage function, lines 276-330)
+- Why fragile:
+  - Depends on three external libraries: html-to-image, Google Fonts API, and browser Canvas API
+  - DOM mutation (changing fontFamily) with try-finally cleanup is brittle
+  - No timeout handling for long-running exports
+  - No progress indication for multi-step process
+  - Hardcoded font: `"Press Start 2P"` - breaks if Google Fonts endpoint changes
+  - String-based regex parsing of CSS: `fontCss.match(/https:\/\/[^)]+\.woff2/g)` is fragile to CSS format changes
+- Safe modification:
+  1. Wrap external API calls in timeout promises
+  2. Add validation that node exists and is renderable before attempting export
+  3. Extract font configuration to constants
+  4. Add unit tests for font URL extraction with various CSS formats
+  5. Implement retry logic for Google Fonts fetch
 
-**Data table column definitions tightly coupled to component:**
-- Files: `components/data-table.tsx` (lines 104-250)
-- Why fragile: Column definitions, schema, and drag logic all in one component; adding columns requires modifying the main component; DragHandle component assumes id: number type
-- Safe modification: Extract columns to separate configuration file; make schema dynamic; support any ID type via generics
-- Test coverage: No test files for data-table functionality
+**Profile Cropper Async Logic:**
+- Files: `components/profile-cropper.tsx` (getCroppedDataUrl function, lines 34-75)
+- Why fragile:
+  - Image loading relies on load/error events with no timeout
+  - Canvas context might not be available in some browsers
+  - CrossOrigin attribute set but CORS errors not explicitly handled
+  - No validation that image is actually an image
+- Safe modification:
+  1. Add timeout to image loading (Promise.race with timeout)
+  2. Add explicit CORS error handling
+  3. Validate image dimensions before processing
+  4. Add fallback for canvas context failure
 
-**Search functionality with potential null context:**
-- Files: `components/search.tsx`, `components/search-documentation.tsx`
-- Why fragile: Search components use context that could be null; return early with `return null` in multiple places (docs-sidebar.tsx, open-in-v0-button.tsx, active-theme.tsx)
-- Safe modification: Add proper error boundaries; validate context exists before using; type guards on context usage
-- Test coverage: No unit tests; behavior depends on navigation context
-
-## Scaling Limits
-
-**183 component files with manual registry maintenance:**
-- Current capacity: 76 cypher components + 50+ non-cypher shadcn components + examples
-- Limit: Manual registry.json updates required for each new component; scaling beyond 200+ components becomes unwieldy
-- Scaling path: Implement registry auto-generation from file system metadata; use config-driven component discovery instead of manual JSON entries
-
-**Single themes.ts file with 484 lines for 6 theme variants:**
-- Current capacity: 6 color variants × 2 modes (light/dark) = 12 theme objects as raw CSS strings
-- Limit: Adding more variants (e.g., seasonal themes, user-created themes) would cause exponential growth
-- Scaling path: Move to theme factory pattern; store color primitives in JSON; generate CSS at build time; support dynamic theme creation
-
-**Component import overhead from 126 cypher UI files:**
-- Current capacity: 76 cypher-styled components + 50 base shadcn components
-- Limit: Tree-shaking may not remove unused components; large barrel exports inflate bundle size
-- Scaling path: Use fine-grained entry points; avoid re-exporting entire component libraries; implement code splitting per component
-
-## Dependencies at Risk
-
-**html-to-image library with potential CSP conflicts:**
-- Risk: Profile creator relies on html-to-image with namespace import workaround; library may not be actively maintained for newer browser CSP policies
-- Impact: Image export feature breaks in strict CSP environments; workaround uses data: URLs which have size limits (~1MB in many browsers)
-- Migration plan: Evaluate alternatives like canvas-based rendering or server-side image generation; add feature flag for image export; implement graceful degradation
-
-**Embla Carousel with untracked scroll state:**
-- Risk: Carousel stores canScrollPrev/canScrollNext in local state but carousel.tsx has debug console.log calls indicating incomplete state management
-- Impact: Scroll state may not sync properly on rapid user interaction; debug statements in production
-- Migration plan: Remove console.log calls; add state tests; consider alternative carousel libraries if scroll tracking continues to be problematic
-
-**Recharts integration with complex CSS selectors:**
-- Risk: Chart styling uses brittle CSS selectors matching recharts internal class names (`.recharts-cartesian-axis-tick_text`, `.recharts-curve.recharts-tooltip-cursor`)
-- Impact: Recharts major version updates may break styling; maintainers may not guarantee class name stability
-- Migration plan: Create abstraction layer for chart styling; vendor recharts CSS overrides; add integration tests to catch breaking changes
-
-## Missing Critical Features
-
-**No error boundary components:**
-- Problem: Application lacks Error Boundary components to catch rendering errors in subtrees
-- Blocks: Can't safely recover from component crashes; entire app fails instead of isolated feature
-- Recommendation: Implement error boundary wrapper; add error recovery UI; log errors to monitoring service
-
-**No loading state management:**
-- Problem: Components return `null` (empty returns) when loading but don't show loading indicators
-- Blocks: Users don't know if component is loading or broken; no skeleton loaders or spinners during async operations
-- Recommendation: Implement loading states for async components; use React Suspense boundaries; add skeleton loaders
-
-**No internationalization (i18n) setup:**
-- Problem: All text is hardcoded in English (e.g., menu labels, form placeholders, error messages)
-- Blocks: Can't localize for international users; text extraction for translation requires manual work
-- Recommendation: Add i18n library (next-intl or similar); mark all user-facing strings for translation; create translation workflow
+**Data Table Drag-and-Drop with Complex State:**
+- Files: `components/data-table.tsx` (handleDragEnd function, lines 369-378)
+- Why fragile:
+  - Drag state and table state (sorting, filtering, pagination) can conflict
+  - `dataIds` memoization depends on data array reference equality
+  - No validation that activeId and overId are actually in dataIds
+  - Drag handler calls setData but doesn't validate new order is valid
+- Safe modification:
+  1. Add guards to ensure IDs exist in dataIds before swapping
+  2. Consider locking table interactions during drag
+  3. Validate final row order before committing
+  4. Add error boundary around DndContext
 
 ## Test Coverage Gaps
 
-**No unit tests for complex components:**
-- What's not tested: Data table column operations, drag-and-drop reordering, profile creator file upload and code generation, carousel scroll state, chart rendering with different configs
-- Files: `components/data-table.tsx`, `components/profile-creator.tsx`, `components/ui/cypher/carousel.tsx`, `components/ui/cypher/chart.tsx`
-- Risk: Changes to complex logic may introduce bugs; refactoring happens blindly without safety net
-- Priority: High — These components have the most logic and user interaction
+**No Tests for Complex Components:**
+- Untested areas:
+  - DataTable with drag-and-drop and form submissions
+  - ProfileCreator image export pipeline
+  - ProfileCropper canvas operations
+- Files: `components/data-table.tsx`, `components/profile-creator.tsx`, `components/profile-cropper.tsx`
+- Risk: Image export failures silently in production, form data loss, drag-drop bugs
+- Priority: High - these are critical user-facing features
 
-**No end-to-end tests:**
-- What's not tested: Complete user workflows like creating and exporting a profile card, navigating docs with sidebar, drag-reordering table rows
-- Files: Pages and navigation components across app/
-- Risk: Regressions in navigation, linking, or multi-step workflows go undetected
-- Priority: High — Navigation and page interactions are critical
+**No Tests for Helper Functions:**
+- Untested:
+  - getCroppedDataUrl function with various image formats
+  - Form input validation functions
+  - URL construction for social links
+- Files: `components/profile-creator.tsx` (lines 50-68, 70-72)
+- Risk: URL construction bugs could create broken social links, regex patterns could fail
+- Priority: Medium
 
-**No accessibility tests:**
-- What's not tested: Keyboard navigation, screen reader compatibility, focus management, color contrast in all themes
-- Files: All interactive components with event handlers
-- Risk: WCAG compliance gaps; keyboard-only users can't access features; visual impairments not accommodated
-- Priority: Medium — Impacts subset of users but affects product viability
+**No Integration Tests:**
+- Issue: No tests for multi-step flows (image upload → crop → export)
+- Impact: Regressions only discovered by manual testing or user complaints
+- Priority: High
 
-**No performance/bundle size tests:**
-- What's not tested: Component bundle sizes, tree-shaking effectiveness, image export performance with large profiles
-- Files: Component library exports, profile-creator.tsx
-- Risk: Bundle bloat over time; image generation timeouts for complex profiles
-- Priority: Medium — Becomes critical as library grows
+## Type Safety Concerns
+
+**Biome Linting Exclusions:**
+- Issue: Large portions of codebase excluded from linting
+- Files: `biome.jsonc`
+- Problem:
+  - All `components/ui/*.tsx` files excluded (line 14-15)
+  - Base hooks excluded: `hooks/use-mobile.ts` (line 16)
+  - Utilities excluded: `lib/utils.ts` (line 17)
+  - Source files excluded: `.source` (line 18)
+  - Overrides allow `noExportedImports` and `noNamespaceImport` in cypher components
+- Impact: Dead code, unused imports, and style issues not caught in excluded files
+- Fix approach:
+  1. Include `components/ui/*.tsx` in linting (address violations instead of excluding)
+  2. Include utilities in linting
+  3. Remove cypher component overrides or address underlying issues
+  4. Document any intentional exclusions
+
+**Missing Error Types:**
+- Issue: Error handling uses generic Error without specific types
+- Files: `components/profile-cropper.tsx` line 55
+- Problem: `throw new Error("Failed to get canvas context")` doesn't help consumers handle specific cases
+- Fix approach:
+  1. Create custom error classes (CanvasError, ImageLoadError, CropError)
+  2. Use discriminated unions for error handling
+  3. Add error boundary components
+
+## Dependencies at Risk
+
+**Google Fonts External Dependency:**
+- Risk: Code hardcodes Google Fonts API endpoint
+- Files: `components/profile-creator.tsx` line 290
+- Impact: If Google changes URL structure, profile exports break
+- Migration plan:
+  1. Move fonts to self-hosted or CDN
+  2. Use CSS import instead of runtime fetch
+  3. Implement fallback font strategy
+
+**html-to-image Library Risk:**
+- Risk: Unmaintained library with known CORS and Canvas issues
+- Files: `components/profile-creator.tsx` lines 307-313
+- Impact: Complex image export pipeline depends on external library maintenance
+- Migration plan:
+  1. Evaluate alternatives (html2canvas, custom canvas implementation)
+  2. Pre-render images server-side if possible
+  3. Add graceful degradation (downloadable SVG instead of PNG)
+
+**DnD Kit Complexity:**
+- Risk: Complex state management for drag-and-drop with data table
+- Files: `components/data-table.tsx` lines 4-21
+- Impact: Breaking changes in library versions could require significant refactoring
+- Mitigation:
+  1. Document drag-drop integration thoroughly
+  2. Add integration tests
+  3. Pin library version until stable API available
+
+## Missing Critical Features
+
+**No Real-Time Validation:**
+- Issue: Form inputs in DataTable have no validation
+- Files: `components/data-table.tsx` (Target and Limit inputs)
+- Blocks: Cannot ensure data integrity before submission
+- Approach: Add validation schema (Zod/TypeScript) and real-time feedback
+
+**No Persistence Layer:**
+- Issue: DataTable edits are UI-only, nothing saved
+- Files: `components/data-table.tsx`
+- Blocks: All user edits are lost on page reload
+- Approach: Implement backend API or local storage persistence
+
+**No Error Recovery:**
+- Issue: Failed operations don't provide recovery path
+- Files: Profile export, image cropping error handling
+- Blocks: Users cannot retry failed operations
+- Approach: Add explicit error states with retry buttons
+
+## Security Considerations
+
+**XSS Risk in HTML Code Generation:**
+- Risk: Profile creator generates HTML code with user input
+- Files: `components/profile-creator.tsx` lines 75-273 (generateProfileCardCode)
+- Current mitigation: Using escapeText and valueForAttr functions
+- Recommendations:
+  1. Add Content Security Policy headers
+  2. Use HTML sanitization library as additional layer
+  3. Never allow user input in generated code without escaping
+  4. Add unit tests specifically for XSS payloads
+
+**CORS and Blob Data URLs:**
+- Risk: Profile with data URL avatar generated locally, but comment suggests CSP concerns
+- Files: `components/profile-creator.tsx` lines 47-48, 233-236
+- Current mitigation: Converting data URLs to root-relative paths in generated code
+- Recommendations:
+  1. Document CORS policy requirements for production
+  2. Test with strict CSP headers enabled
+  3. Consider pre-uploading images to CDN instead of data URLs
+
+**Document.cookie Direct Assignment:**
+- Risk: Setting cookies directly without sanitization
+- Files: `components/ui/cypher/sidebar.tsx` line 81
+- Problem: `document.cookie = ... openState ...` - openState could be manipulated
+- Impact: Could allow sidebar state injection attacks
+- Fix approach:
+  1. Use httpOnly cookies via server-side API
+  2. Validate openState is boolean before cookie assignment
+  3. Add CSP headers to prevent cookie injection
 
 ---
 
-*Concerns audit: 2026-02-15*
+*Concerns audit: 2026-03-04*

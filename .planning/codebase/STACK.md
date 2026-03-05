@@ -1,169 +1,154 @@
 # Technology Stack
 
-**Analysis Date:** 2026-02-15
+**Analysis Date:** 2026-03-04
 
 ## Languages
 
 **Primary:**
-- TypeScript 5.9.3 - All application code, components, configuration
-- JSX/TSX 19 - React component syntax throughout the codebase
-- CSS/Tailwind - Styling with Tailwind CSS 4.1.18
+- TypeScript 5.9.3 - Core application language, all source files use `.ts` and `.tsx` extensions
+- JSX/TSX 19.2 - React components with Next.js App Router
 
 **Secondary:**
-- JavaScript (ES2017 target) - Configuration files
-- MDX - Documentation content in `content/docs`
+- JavaScript - Build scripts and configuration files (`.js`, `.mjs` files)
 
 ## Runtime
 
 **Environment:**
-- Node.js 24.3.0 (current development)
-- React 19.2.3 (latest)
-- React DOM 19.2.3
+- Node.js 24.3.0 (minimum version - see package.json)
 
 **Package Manager:**
-- pnpm 9.15.4 (enforced in package.json packageManager field)
-- Lockfile: `pnpm-lock.yaml` (present)
+- pnpm 9.15.4 - Primary dependency manager with monorepo support
+- Lockfile: `pnpm-lock.yaml` present
 
 ## Frameworks
 
 **Core:**
-- Next.js 16.1.4 - Full-stack React framework with App Router
-- React 19.2.3 - UI library
+- Next.js 16.1.4 - Full-stack React framework with App Router (`next.config.ts`)
+  - Server Components enabled
+  - MDX integration via `fumadocs-mdx`
+  - File-based routing with dynamic segments
 
-**UI & Component:**
-- Radix UI (collection of primitive components: accordion, dialog, dropdown-menu, select, tabs, tooltip, etc.) - Unstyled accessible components
-- shadcn/ui derived components - Pre-built styled components in `components/ui/`
-- Fumadocs UI 16.4.7 - Documentation site framework
-- Fumadocs MDX 14.2.6 - MDX compilation for docs
-- Class Variance Authority 0.7.1 - Component variant management
+**UI & Components:**
+- React 19.2.3 - Base component framework
+- React DOM 19.2.3 - DOM rendering
+- Radix UI 1.4.3 - Headless component primitives (15+ individual Radix packages)
+- shadcn/ui integration - Via `components.json` with custom `@cyphercn` registry
+
+**State & Forms:**
+- React Hook Form 7.71.2 - Form state management
+- TanStack React Form 1.27.7 - Alternative form handling
+- Zod 4.3.5 - TypeScript-first schema validation
+- @hookform/resolvers 5.2.2 - Bridge for form validation
+
+**Data & Tables:**
+- TanStack React Table 8.21.3 - Headless table component
+- Drizzle ORM 0.45.1 - Type-safe database ORM for TypeScript
+- Drizzle Kit 0.31.8 - Drizzle migrations and schema tooling
+- @neondatabase/serverless 1.0.2 - Serverless PostgreSQL client
 
 **Styling:**
 - Tailwind CSS 4.1.18 - Utility-first CSS framework
-- @tailwindcss/postcss 4.1.18 - PostCSS plugin for Tailwind
+- @tailwindcss/postcss 4.1.18 - PostCSS plugin for Tailwind v4
+- PostCSS 4 (implicit) - CSS transformation via `postcss.config.mjs`
+- class-variance-authority 0.7.1 - Component variant management
+- clsx 2.1.1 - Conditional className utilities
+- tailwind-merge 3.4.0 - Merge Tailwind classes intelligently
 
-**Data Visualization:**
-- Recharts 2.15.4 - Charting library
-- Three.js 0.182.0 - 3D graphics library
-- html-to-image 1.11.13 - HTML to image conversion
-
-**Tables & Data:**
-- @tanstack/react-table 8.21.3 - Headless table library
-- @tanstack/react-form 1.27.7 - Form state management
-
-**Carousel & Interaction:**
-- Embla Carousel React 8.6.0 - Carousel component
-- React Resizable Panels 3.0.6 - Resizable panel layout
-- dnd-kit (6.3.1, sortable 10.0.0, utilities 3.2.2) - Drag and drop
-
-**Forms & Input:**
-- Zod 4.3.5 - TypeScript-first schema validation
-- input-otp 1.4.2 - OTP input component
-- cmdk 1.1.1 - Command menu component
-
-**Icons & UI Utilities:**
+**UI Utilities & Interactions:**
 - Lucide React 0.562.0 - Icon library
-- @tabler/icons-react 3.36.1 - Icon set
+- Tabler Icons React 3.36.1 - Alternative icon set
 - Sonner 2.0.7 - Toast notifications
-- Vaul 1.1.2 - Drawer component
-
-**Utilities:**
+- Embla Carousel React 8.6.0 - Carousel/slider component
+- React Resizable Panels 4.6.5 - Draggable panel layouts
+- @dnd-kit core + utilities + sortable + modifiers - Drag-and-drop functionality (v6.3.1+)
+- Input OTP 1.4.2 - One-time password input
+- React Day Picker 9.13.2 - Date picker component
 - date-fns 4.1.0 - Date utility library
-- clsx 2.1.1 - Conditional CSS class management
-- tailwind-merge 3.4.0 - Merge Tailwind CSS classes
-- tw-animate-css 1.4.0 - Animation utilities
-- nuqs 2.8.6 - URL search params management
+
+**Documentation & Content:**
+- Fumadocs 16.4.7 (core, MDX, UI) - Documentation framework
+- MDX 2.0+ - Markdown with embedded React components
+- front-matter 4.0.2 - YAML frontmatter parsing
+- shiki 3.21.0 - Syntax highlighting
+- react-shiki 0.9.1 - Shiki integration for React
+- html-to-image 1.11.13 - HTML to image conversion (profile creator)
+- html2canvas 1.4.1 - Canvas-based HTML rendering
+
+**Search:**
+- Fumadocs Core - Built-in full-text search via Orama (language: "english")
+
+**Other Components:**
+- three 0.182.0 - 3D graphics library (threejs)
+- Recharts 2.15.4 - Chart/graph library
+- Base UI React 1.2.0 - Advanced UI components
+- @origin-space/image-cropper 0.1.9 - Image cropping utility
+- Vaul 1.1.2 - Drawer/modal component
+- cmdk 1.1.1 - Command menu/palette
+
+**Theme & Appearance:**
 - next-themes 0.4.6 - Theme management for Next.js
+- Nuqs 2.8.6 - URL state management
 
-**Syntax Highlighting & Code:**
-- Shiki 3.21.0 - Syntax highlighter
-- react-shiki 0.9.1 - React component for Shiki
-- front-matter 4.0.2 - Parse YAML front matter
+## Testing & Quality
 
-**Image & Media:**
-- @origin-space/image-cropper 0.1.9 - Image cropping component
-- html2canvas 1.4.1 - Screenshot tool (dev dependency)
+**Linting & Formatting:**
+- Biome 2.4.0 - Fast JavaScript/TypeScript linter and formatter
+- Ultracite 7.2.3 - Zero-config preset for Biome (extends core, next, react presets)
+- Husky 9.1.7 - Git hooks manager
+- lint-staged 16.2.7 - Pre-commit linting
 
-**Query & Navigation:**
-- react-day-picker 9.13.0 - Date picker component
-- next/font/google - Font optimization
+**Build Tools:**
+- shadcn 3.8.1 - UI component CLI for adding components
 
-## Testing & Linting
+## Key Dependencies
 
-**Code Quality:**
-- @biomejs/biome 2.3.11 - Linter, formatter, and bundler (ultracite wrapper uses this)
-- Ultracite 7.0.12 - Code check and fix tool (custom linter wrapper)
-- Husky 9.1.7 - Git hooks
-- lint-staged 16.2.7 - Run linters on staged files
+**Critical:**
+- `drizzle-orm` 0.45.1 - All database interactions flow through this ORM
+- `@neondatabase/serverless` 1.0.2 - Database connection, required for `DATABASE_URL`
+- `fumadocs-core` + `fumadocs-mdx` - Documentation generation and search infrastructure
+- `next` 16.1.4 - All routing, API routes, server-side rendering
 
-## Build & Dev Tools
-
-**Build:**
-- Next.js built-in build system (webpack-based)
-
-**Database:**
-- Drizzle ORM 0.45.1 - SQL ORM for type-safe database queries
-- drizzle-kit 0.31.8 - CLI tool for schema migrations and introspection
-- @neondatabase/serverless 1.0.2 - Neon database driver for serverless
-
-**DevDependencies:**
-- @types/node 25.0.9 - Node.js type definitions
-- @types/react 19.2.9 - React type definitions
-- @types/react-dom 19.2.3 - React DOM type definitions
-- @types/three 0.182.0 - Three.js type definitions
-- @types/mdx 2.0.13 - MDX type definitions
+**Infrastructure:**
+- `react-hook-form` 7.71.2 - Form state in profile-creator, character-sheet, submit-project pages
+- `zod` 4.3.5 - Runtime type validation across form submissions
+- `recharts` 2.15.4 - Dashboard visualization component
+- `@vercel/analytics` 1.6.1 - Server-side event tracking on registry downloads
+- `@vercel/speed-insights` 1.3.1 - Web vitals monitoring
 
 ## Configuration
 
-**TypeScript:**
-- Config: `tsconfig.json`
-- Target: ES2017
-- Module resolution: bundler
-- Strict mode: enabled (strict: true, strictNullChecks: true)
-- Path aliases: `@/*` maps to project root, `fumadocs-mdx:collections/*` for documentation
+**Environment:**
+- Next.js environment detection: `process.env.NODE_ENV` (development/production)
+- Development indicator: `process.env.APP_ENV === "development"` (controls screen size debug component)
+- All environment variables defined in `.env.local` or deployment platform
 
-**Next.js:**
-- Config: `next.config.ts`
-- Features: MDX support via Fumadocs, component caching enabled
-- Entry point: `app/layout.tsx` (App Router)
-
-**PostCSS:**
-- Config: `postcss.config.mjs`
-- Uses @tailwindcss/postcss plugin
+**Build:**
+- `next.config.ts` - Next.js configuration with MDX support
+- `tsconfig.json` - TypeScript compiler options (target: ES2017, strict mode enabled)
+- `biome.jsonc` - Biome linter/formatter configuration extending Ultracite presets
+- `tailwind.config.*` - Implicit Tailwind configuration via @tailwindcss/postcss
+- `postcss.config.mjs` - PostCSS configuration for Tailwind
+- `components.json` - shadcn/ui configuration with `@cyphercn` registry at `https://cyphercn.com/r/{name}.json`
 
 **Database:**
-- Config: `drizzle.config.ts`
+- `drizzle.config.ts` - Drizzle ORM schema and migration configuration
 - Dialect: PostgreSQL
 - Schema location: `db/schema.ts`
-- Migrations: `db/migrations/`
-
-**Documentation:**
-- Config: `source.config.ts`
-- Fumadocs MDX configuration
-
-## Scripts
-
-**Development:**
-```bash
-npm run dev           # Start Next.js dev server on port 3000
-npm run build         # Build for production
-npm run start         # Start production server
-npm run check         # Run ultracite linting checks
-npm run fix           # Auto-fix code issues with ultracite
-npm run prepare       # Install husky git hooks
-```
+- Migrations location: `db/migrations/`
 
 ## Platform Requirements
 
 **Development:**
-- Node.js 24.3.0+ (no .nvmrc enforced, but v24 currently used)
-- pnpm 9.15.4+ (enforced in packageManager field)
-- Git (for husky hooks)
+- Node.js 24.3.0+ (specified in package.json)
+- pnpm 9.15.4+ (as specified in packageManager field)
+- TypeScript 5.9.3 (installed as devDependency)
+- Git (for Husky hooks)
 
 **Production:**
-- Deployment platform must support Node.js runtime
-- Environment variables: `DATABASE_URL`, `GITHUB_TOKEN`, `NEXT_PUBLIC_BASE_URL`, `NEXT_PUBLIC_WANDRY_ANALYTICS_TOKEN`
-- PostgreSQL database (via Neon)
+- Deployment target: Vercel (indicated by @vercel packages)
+- PostgreSQL database via Neon (serverless PostgreSQL with @neondatabase/serverless)
+- Environment variables required: `DATABASE_URL`, `GITHUB_TOKEN`, `NEXT_PUBLIC_WANDRY_ANALYTICS_TOKEN`, `APP_ENV`
 
 ---
 
-*Stack analysis: 2026-02-15*
+*Stack analysis: 2026-03-04*

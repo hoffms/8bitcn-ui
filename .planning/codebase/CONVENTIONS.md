@@ -1,204 +1,273 @@
 # Coding Conventions
 
-**Analysis Date:** 2026-02-15
+**Analysis Date:** 2026-03-04
+
+## Overview
+
+This project enforces strict code quality standards through **Ultracite**, a zero-config preset built on Biome. All formatting, linting, and code style rules are automated through the Ultracite configuration in `biome.jsonc`. Most issues are automatically fixable with `pnpm dlx ultracite fix`.
 
 ## Naming Patterns
 
 **Files:**
-- Components: PascalCase (e.g., `NavMain`, `ThemeSelector`, `SubmitProjectForm`)
-- Hooks: camelCase with `use` prefix (e.g., `useCopyToClipboard`, `useIsMobile`)
-- Utilities: camelCase (e.g., `getThemeCode`, `cn`, `absoluteUrl`)
-- UI Components: PascalCase with nested component exports (e.g., `Card`, `CardHeader`, `CardContent`)
-- API routes: lowercase with hyphens in directory names (e.g., `/app/api/search/route.ts`)
-- Constants: SCREAMING_SNAKE_CASE (e.g., `MOBILE_BREAKPOINT`, `MIN_PROJECT_NAME_LENGTH`, `MAX_PROJECT_NAME_LENGTH`)
+- Components: `PascalCase` (e.g., `ThemeProvider.tsx`, `SubmitProjectForm.tsx`)
+- Utilities and helpers: `camelCase` (e.g., `utils.ts`, `package.ts`, `metadata.ts`)
+- Hooks: `useKebab` pattern (e.g., `use-mobile.ts`, `use-copy-to-clipboard.ts`)
+- Server functions: `camelCase` (e.g., `projects.ts`)
 
-**Functions:**
-- Exported functions use camelCase (e.g., `cn()`, `useForm()`, `getThemeCode()`)
-- React components use PascalCase
-- Event handlers: `handle[EventName]` pattern (e.g., `handleSubmit()`, `handleDragEnd()`, `handleChange()`)
-- Getter/setter prefixes: `use` for hooks, `get` for pure functions
+**Functions and Variables:**
+- Functions: `camelCase` for utilities (`cn`, `absoluteUrl`, `getPackage`), `PascalCase` for React components (`ThemeProvider`, `SubmitProjectForm`)
+- Constants: `UPPER_SNAKE_CASE` (e.g., `MOBILE_BREAKPOINT`, `MIN_PROJECT_NAME_LENGTH`, `MAX_PROJECT_NAME_LENGTH`, `URL_PROTOCOL_REGEX`)
+- Variables: `camelCase` (e.g., `isMobile`, `isSubmited`, `packageName`, `registryPath`)
 
-**Variables:**
-- camelCase for all variables (e.g., `isMobile`, `isSubmitting`, `activeTheme`, `isInvalid`)
-- State variables using hooks: `[state, setState]` pattern
-- Boolean variables prefixed with `is`, `has`, `should`, `can` (e.g., `isCopied`, `isSubmited`, `hasData`)
+**Types and Interfaces:**
+- Type names: `PascalCase` with descriptive names (`RegistryParams`, `CyphercnButtonProps`, `VariantProps`)
+- Type imports: `import type { Name }` syntax (e.g., in `theme-provider.tsx`: `import type * as React from "react"`)
+- Extend components consistently: `React.ComponentProps<T>` pattern
 
-**Types:**
-- Interfaces: PascalCase (exported from external libraries via `type` imports)
-- Type aliases: PascalCase (e.g., `Theme`)
-- Generic parameters: Single uppercase letter or descriptive PascalCase (e.g., `T`, `Row`)
+**Component Props:**
+- Spread rest props explicitly: `...props` (e.g., `Button` component accepts `React.ComponentProps<"button">`)
+- Define inline intersection types for complex props (e.g., Button extending both `React.ComponentProps<"button">` and variant props)
 
 ## Code Style
 
 **Formatting:**
-- Tool: Biome (biomejs)
-- Config: `biome.jsonc` at root
-- Line length: Default Biome settings
-- Indentation: 2 spaces (enforced by Biome)
-- Semicolons: Required (enforced by Biome)
+- Tool: Biome (Ultracite preset)
+- Config file: `/Users/jubs/Projects/cyphercn/biome.jsonc`
+- Use `pnpm dlx ultracite fix` to auto-format code before committing
+- Use `pnpm dlx ultracite check` to verify compliance
 
 **Linting:**
-- Tool: Biome (extends `ultracite/core`, `ultracite/next`, `ultracite/react`)
-- Config: `biome.jsonc` with custom includes/excludes
-- Excluded paths: `!public`, `!components/ui`, `!hooks/use-mobile.ts`, `!lib/utils.ts`, `!.source`
-- Run command: `pnpm check` (checks and validates)
-- Fix command: `pnpm fix` (applies fixes)
-- Pre-commit hook: `lint-staged` runs `pnpm check` on staged files
+- Tool: Biome with Ultracite presets
+- Extends: `ultracite/core`, `ultracite/next`, `ultracite/react`, `ultracite/biome/*`
+- Special overrides: Cypher UI components (`components/ui/cypher/**`) have relaxed rules for namespace imports and exported imports
 
-**Ignored in linting:**
-- shadcn UI components and utilities (marked with `// biome-ignore-all` when necessary)
-- Third-party UI library components
+**Line Length & Formatting:**
+- No strict line length enforced by Biome, but readable line lengths are preferred
+- Single-line properties acceptable for short values
+- Multi-line JSX components standard (see `SubmitProjectForm` and component definitions)
 
 ## Import Organization
 
 **Order:**
-1. Node.js built-in modules (e.g., `import * as React from "react"`)
-2. Third-party packages (e.g., `@tabler/icons-react`, `zod`, `next/link`)
-3. Radix UI and component libraries (e.g., `@radix-ui/react-slot`)
-4. Type imports from external libraries (e.g., `type Icon from "@tabler/icons-react"`)
-5. Local utility imports (e.g., `@/lib/utils`)
-6. Local component imports (e.g., `@/components/ui/button`)
-7. Server action imports (e.g., `@/server/projects`)
-8. Custom hooks (e.g., `./active-theme`)
-9. Sibling components in same directory (e.g., `./CodeSnippet`)
+1. External libraries (React, Next.js, third-party packages)
+2. Type imports from external libraries (`import type { ... } from "..."`)
+3. Internal absolute imports from `@/` path alias
+4. Type imports from internal modules (`import type { ... } from "@/..."`)
+5. Relative imports (rare, typically avoided in favor of `@/`)
+
+**Example from actual code (`/Users/jubs/Projects/cyphercn/components/forms/submit-project-form.tsx`):**
+```typescript
+import { useForm, useStore } from "@tanstack/react-form";
+import { Loader2 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { z } from "zod";
+import { SubmitSuccessCard } from "@/components/submit-success-card";
+import { Button } from "@/components/ui/cypher/button";
+import { createProject } from "@/server/projects";
+```
 
 **Path Aliases:**
-- `@/*` maps to root directory (configured in `tsconfig.json`)
-- Used consistently throughout codebase (e.g., `@/components`, `@/lib`, `@/hooks`, `@/server`)
-- Never use relative imports; always use path aliases
+- Base alias: `@/*` maps to project root (defined in `tsconfig.json`)
+- Standard usage: `@/components`, `@/lib`, `@/server`, `@/db`
+- Avoid barrel files (index files that re-export everything) per Ultracite guidelines
+
+**Type Imports:**
+- Always use `import type` for TypeScript types to enable tree-shaking
+- Example: `import type * as React from "react"` in `theme-provider.tsx`
 
 ## Error Handling
 
 **Patterns:**
-- Try-catch blocks used selectively, mainly in API routes and server actions
-- Error logging: `console.error()` in catch blocks for non-critical errors
-- User-facing errors: Return error strings or use `toast.error()` for user notification (see `SubmitProjectForm`)
-- Async functions in forms: Wrapped in try-catch with error state management
-- Promise handling: `.catch()` chains with `console.error()` for analytics/tracking errors
-- Validation: Zod schemas for form/data validation, with errors displayed via UI components
-
-**Example from `submit-project-form.tsx`:**
-```typescript
-onSubmit: async ({ value }) => {
+- Throw `Error` objects with descriptive messages: `throw new Error("Description")`
+- Examples from codebase:
+  - `throw new Error("DATABASE_URL is not set")` in `db/drizzle.ts`
+  - `throw new Error("Package not found in registry")` in `lib/package.ts`
+  - `throw new Error("useSidebar must be used within a SidebarProvider.")` in hooks
+  - `throw new Error("Failed to create project")` in `server/projects.ts` and forms
+- Use `try-catch` blocks for async operations
+- In async form handlers: wrap server actions in try-catch, handle errors meaningfully
+- In API routes: use `NextResponse.json()` with appropriate status codes and error objects
+- Example API pattern in `/Users/jubs/Projects/cyphercn/app/r/[component]/route.ts`:
+  ```typescript
   try {
-    const newProject = await createProject({
-      name: value.projectName,
-      url: value.url,
-    });
-
-    if (typeof newProject === "string") {
-      toast.error(newProject);
-      return;
-    }
-
-    toast.success("Project submitted successfully. Good luck!");
-  } catch {
-    throw new Error("Failed to create project");
+    const pkg = await getPackage(packageName);
+    return NextResponse.json(pkg);
+  } catch (error) {
+    console.error(error);
+    notFound();
   }
-}
-```
+  ```
+- Return error messages from server actions as strings (e.g., `return "Project already added."` in `createProject`)
 
-## Logging
-
-**Framework:** `console` (native browser/Node.js APIs)
-
-**Patterns:**
-- `console.error()` for error logging in catch blocks
-- `console.warn()` for warnings (e.g., missing data validation)
-- No structured logging library in use
-- Errors in try-catch blocks in API routes and server actions logged to console
-- Analytics tracking wrapped in try-catch to prevent blocking main operations (see `registry.json/route.ts`)
-
-**When to log:**
-- Only in error/catch scenarios for user-facing operations
-- In API routes when errors occur during external service calls
-- Not in component render paths (avoid console logs in production React code)
+**Logging:**
+- Use `console.error()` for errors: `console.error(error)` for caught exceptions
+- Use `console.warn()` for warnings: `console.warn('Item ${item.name} has no category')` in RSS generation
+- Remove debugging statements before committing (no `console.log`, `debugger`, `alert`)
+- Use toast notifications for user-facing errors: `toast.error(message)`, `toast.success(message)`
 
 ## Comments
 
 **When to Comment:**
-- Explain complex business logic or domain-specific decisions
-- Document workarounds or non-obvious implementations
-- In comments within form validation or configuration objects (see `submit-project-form.tsx` with URL regex explanation)
-- Multi-line comments for complex algorithm explanations
+- Add comments only for complex business logic or non-obvious algorithmic decisions
+- Prefer self-documenting code with clear naming
+- Use JSDoc-style comments for context hooks and complex utilities (e.g., mobile breakpoint comment in `use-mobile.ts`)
 
-**JSDoc/TSDoc:**
-- Minimal usage; types are preferred over JSDoc for documentation
-- Component props documented through TypeScript types rather than JSDoc comments
-- Used selectively for complex utility functions
+**Examples:**
+- Mobile hook includes inline comment: `/** Matches Tailwind's default `md` (768px). Keep in sync... */`
+- Form schema constants extracted with clear names instead of magic numbers
+- No excessive comments for straightforward imperative code
 
-**Ignore directives:**
-- `// biome-ignore-all` used in shadcn UI components to skip linting
-- `// eslint-disable-next-line react-hooks/incompatible-library` used for specific hook warnings
+**TypeScript Suppressions:**
+- Use `// @ts-expect-error` with justification when necessary (not preferred, but acceptable)
+- Example in `lib/package.ts`: `// @ts-expect-error - RegistryItem["files"] is not typed correctly`
 
 ## Function Design
 
 **Size:**
-- Prefer smaller, focused functions
-- Components with complex logic extracted into separate functions (see `DragHandle`, `DraggableRow` in `data-table.tsx`)
-- Event handlers kept inline or extracted if reused
+- Keep functions focused and reasonably short
+- Extract complex logic into well-named helper functions or constants
+- Example: Form schema defined separately from component in `submit-project-form.tsx`
 
 **Parameters:**
-- Use destructured object parameters for components (see `NavMain` component takes `{ items }` object)
-- Function parameters typed explicitly with TypeScript
-- Default parameters used (e.g., `timeout = 2000` in `useCopyToClipboard`)
-- Optional parameters marked with `?` in TypeScript
+- Prefer destructured parameters for component props
+- Accept `React.ComponentProps<T>` for wrapper components
+- Use typed object parameters for function arguments
 
 **Return Values:**
-- Components return JSX
-- Hooks return state and handlers (tuple pattern for simple hooks)
-- Utility functions explicit about return types
-- API routes return `NextResponse.json()`
-- Server actions return data or error strings for error handling
+- React components return JSX
+- Server actions can return union types (success or error): `Promise<string | SelectProject>`
+- Async API handlers return `NextResponse` objects
+- Utilities return simple, predictable types
 
 ## Module Design
 
 **Exports:**
-- Named exports preferred over default exports
-- Multiple related exports grouped (e.g., Card subcomponents: `CardHeader`, `CardContent`, `CardFooter`)
-- Re-exports from `index.ts` files in component directories (e.g., `components/ui/cypher/index.ts`)
-- Type exports use `export type` syntax
+- Named exports preferred for most code: `export function ComponentName() { ... }`
+- Named exports for utilities: `export function cn() { ... }`
+- Re-export from wrapper components: `export { Button, buttonVariants }`
+- Use `export const` for configuration objects and constants
+- Example from `metadata.ts`: `export const sharedMetaData = { ... }` and individual `export const X = "..."` for each metadata
 
 **Barrel Files:**
-- Used in `components/ui/` for consistent exports
-- Not used in simpler directories like `lib/` or `hooks/`
-- Example: `components/ui/cypher/index.ts` exports multiple component variants
+- **Avoided in general code** per Ultracite performance guidelines
+- Exception: Some component directories re-export UI primitives (e.g., button components)
+- Keep re-exports minimal and intentional
 
 **Component Composition:**
-- UI components composed from Radix UI primitives
-- Radix `Slot` component used for polymorphic component behavior (e.g., `asChild` prop)
-- Class merging with `cn()` utility (combines `clsx` and `tailwind-merge`)
-- Data slot attributes used on elements for styling targeting (e.g., `data-slot="card"`)
+- Wrapper components use slot pattern: `asChild` prop with `Slot.Root` for flexibility
+- Example in `button.tsx`: `const Comp = asChild ? Slot.Root : "button"`
+- Data attributes for styling hooks: `data-slot="component-name"`, `data-variant={variant}`, `data-size={size}`
 
-## TypeScript
+## Type Safety & TypeScript
 
-**Configuration:**
-- Target: `ES2017`
-- `strict: true` and `strictNullChecks: true`
-- Module resolution: `bundler` (for Next.js)
-- JSX: `react-jsx`
+**Type Strategy:**
+- `strict: true` and `strictNullChecks: true` in `tsconfig.json`
+- TypeScript target: `ES2017`
+- Module system: `esnext` with bundler resolution
 
-**Usage Patterns:**
-- Explicit type annotations on function parameters
-- Inferred return types where obvious
-- `type` imports for TypeScript-only constructs
-- Union types for variant props (see `buttonVariants` in button component)
-- `z.infer<typeof schema>` for deriving types from Zod schemas
+**Patterns:**
+- Use explicit return types on functions when they enhance clarity
+- Prefer `unknown` over `any` for genuinely unknown types
+- Use const assertions (`as const`) for immutable values and literal type inference
+- Type narrowing preferred over type assertions
+- Example component typing in `components/ui/cypher/button.tsx`:
+  ```typescript
+  export interface CyphercnButtonProps
+    extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+      VariantProps<typeof buttonVariants> {
+    asChild?: boolean;
+    ref?: React.Ref<HTMLButtonElement>;
+  }
+  ```
 
-**Null Safety:**
-- Strict null checks enforced
-- Optional chaining and nullish coalescing used
-- Type guards for conditional rendering (e.g., `if (isAssigned) return` pattern in data table)
+## React & JSX Patterns
 
-## File Structure Conventions
+**Component Structure:**
+- Use function components exclusively (no class components)
+- Use `"use client"` directive at top of client components
+- Use `"use server"` directive at top of server functions
+- Call hooks at top level only, never conditionally
+- Specify all dependencies in hook dependency arrays correctly
+- Example from `use-mobile.ts`: `React.useEffect(() => { ... }, [])`
 
-**Co-location:**
-- Component files with related styles/types in same directory
-- UI component variants organized under `components/ui/cypher/` for terminal-styled variants
-- Examples organized under `components/examples/`
-- Forms organized under `components/forms/`
+**JSX Patterns:**
+- Use semantic HTML and ARIA attributes
+- Nest children between tags, don't pass as props
+- Use `key` prop for list elements (prefer unique IDs over array indices)
+- Example in `pagination.tsx`: `<nav role="navigation" aria-label="pagination">`
+- Add labels for form inputs
 
-**Naming consistency:**
-- Dashboard, page, and layout files follow Next.js conventions
-- API route files named `route.ts` in their respective directories
-- Test files would be named `[filename].test.ts` or `[filename].spec.ts` (currently no tests)
+**Data Flow:**
+- Server Components for async data fetching (per Ultracite guidelines)
+- Client Components with event handlers only when necessary
+- Use Next.js API routes for dynamic server endpoints
+- Example: `app/r/[component]/route.ts` for component registry endpoint
+
+## Async & Promises
+
+**Patterns:**
+- Use `async/await` syntax exclusively (not promise chains)
+- Always `await` promises in async functions
+- Handle errors in async code with try-catch blocks
+- Don't use async functions as Promise executors
+- Example form submission pattern in `submit-project-form.tsx`:
+  ```typescript
+  onSubmit: async ({ value }) => {
+    try {
+      const newProject = await createProject({
+        name: value.projectName,
+        url: value.url,
+      });
+      if (typeof newProject === "string") {
+        toast.error(newProject);
+        return;
+      }
+      toast.success("Project submitted successfully. Good luck!");
+      setIsSubmited(true);
+      form.reset();
+    } catch {
+      throw new Error("Failed to create project");
+    }
+  }
+  ```
+
+**Server Actions:**
+- Server functions marked with `"use server"` directive
+- Return meaningful data or error messages
+- Validate input before database operations
+- Example in `server/projects.ts`: Check for duplicates before insertion
+
+## Modern JavaScript & TypeScript
+
+**Patterns Used:**
+- Arrow functions for callbacks: `const onChange = () => { ... }`
+- Template literals over concatenation: `${item}` in strings
+- Destructuring for props and parameters
+- `const` by default, `let` only for state that needs reassignment
+- Optional chaining (`?.`) and nullish coalescing (`??`)
+- `for...of` loops where applicable (seen in registry iteration)
+
+## CSS & Styling
+
+**Approach:**
+- Tailwind CSS with utility-first design
+- Class composition via `cn()` utility (`clsx` + `tailwind-merge`)
+- CVA (class-variance-authority) for component variant management
+- Example button variants in `components/ui/button.tsx` and `components/ui/cypher/button.tsx`
+- Data attributes for CSS targeting: `data-slot`, `data-variant`, `data-size`
+
+**Imports:**
+- Component-level CSS for specialized styling (e.g., cypher button imports `./styles/cyberpunk.css`)
+
+## Security Patterns
+
+**Applied:**
+- Add `rel="noopener"` on `target="_blank"` links (enforced by Biome)
+- Avoid `dangerouslySetInnerHTML` (avoided throughout codebase)
+- Input validation with Zod schemas (e.g., `formSchema` in `submit-project-form.tsx`)
+- No eval or cookie manipulation
+
+---
+
+*Convention analysis: 2026-03-04. All conventions derive from Ultracite preset and observed code patterns.*

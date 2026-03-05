@@ -1,224 +1,248 @@
 # Codebase Structure
 
-**Analysis Date:** 2026-02-15
+**Analysis Date:** 2026-03-04
 
 ## Directory Layout
 
 ```
-/Users/jubs/Development/8bitcn-ui/
-├── app/                          # Next.js App Router pages and layouts
-├── components/                   # Reusable React components
-├── hooks/                        # Custom React hooks
-├── lib/                          # Utility functions and configuration
-├── server/                       # Server-side logic (server actions)
-├── db/                           # Database schema and ORM setup
-├── content/                      # MDX documentation files
-├── config/                       # Navigation and configuration constants
-├── types/                        # TypeScript type definitions
-├── public/                       # Static assets (favicons, images)
-└── (config files)                # tsconfig.json, tailwind.config.ts, next.config.ts, etc.
+project-root/
+├── app/                    # Next.js App Router pages and API routes
+├── components/             # React components (UI, blocks, examples, forms)
+├── config/                 # Configuration and constants
+├── content/                # MDX documentation content
+├── db/                     # Database schemas and migrations
+├── docs/                   # Generated documentation (build output)
+├── hooks/                  # Custom React hooks
+├── lib/                    # Utility functions and helpers
+├── public/                 # Static assets (images, fonts, etc.)
+├── server/                 # Server-side utilities and functions
+├── types/                  # TypeScript type definitions
+├── .planning/              # GSD planning documents
+├── .husky/                 # Git hooks configuration
+├── package.json            # Dependencies and scripts
+├── tsconfig.json           # TypeScript configuration
+├── next.config.ts          # Next.js configuration
+├── tailwind.config.ts      # Tailwind CSS configuration
+├── biome.json              # Biome linter/formatter configuration
+└── registry.json           # Component registry for distribution
 ```
 
 ## Directory Purposes
 
-**`app/`:**
-- Purpose: Next.js App Router pages and layouts - defines all user-facing routes
-- Contains: Page components (.tsx), layout wrappers, API routes, static files
-- Key files: `layout.tsx` (root wrapper), `page.tsx` (home), `globals.css`, `not-found.tsx`
-- Organization: Each subdirectory is a route segment (e.g., `app/dashboard/page.tsx` → `/dashboard`)
+**app/**
+- Purpose: Next.js App Router file-based routing system
+- Contains: Page components, API routes, layouts, dynamic routes, error boundaries
+- Key files: `layout.tsx` (root wrapper), `page.tsx` (home), `docs/`, `api/`, `r/` (registry)
+- Structure: Reflects URL structure (e.g., `app/docs/components/button/` → `/docs/components/button`)
 
-**`components/`:**
-- Purpose: Reusable React components organized by category
-- Contains: UI components, layout components, forms, examples, hooks
-- Key subdirectories: `ui/` (UI components), `examples/` (showcase components), `forms/`, `hooks/`
-
-**`components/ui/`:**
-- Purpose: Core UI component library with variant systems
-- Contains: ~46 base components (button, card, input, etc.) + themed variants
+**components/**
+- Purpose: Reusable React components organized by purpose
+- Contains: 201 `.tsx` files across multiple subdirectories
 - Key subdirectories:
-  - `cypher/`: Terminal/cyberpunk-themed component variants
-  - `protheus/`: Alternative theme variants
-- Pattern: Each component exports base functionality + CVA-based variants
+  - `ui/` - Base UI components from shadcn/ui (Button, Card, Dialog, Form inputs, etc.)
+  - `ui/cypher/` - Terminal-themed variants of UI components
+  - `ui/cypher/blocks/` - Pre-built page layouts (MainMenu, CharacterSheet, LoginForm, etc.)
+  - `examples/` - Interactive component showcases and demos
+  - `forms/` - Form components (submit-project-form, etc.)
+  - Root level: Page-specific components (SiteHeader, SiteFooter, AppSidebar, etc.)
 
-**`components/ui/cypher/`:**
-- Purpose: Terminal-styled component variants implementing retro/gaming aesthetic
-- Contains: ~56 component files including game-themed components (health-bar, mana-bar, enemy-health-display)
-- Key pattern: Components extend Radix UI base components, wrap in CVA variants with cyberpunk styling
-- Styling: `styles/cyberpunk.css` provides glow effects, scanlines, font variants
-- Examples: `button.tsx`, `card.tsx`, `progress.tsx`, `tabs.tsx`, `health-bar.tsx`
+**components/ui/**
+- Purpose: Base unstyled/neutral styled UI components
+- Contains: Alert, Avatar, Badge, Button, Card, Checkbox, Dialog, Drawer, Input, Label, Select, Sidebar, Tabs, Toast, and 30+ more
+- Pattern: Each component is a function component with TypeScript interfaces, uses CVA for variants, supports composition via Slot/asChild pattern
+- Extends: Radix UI primitives for accessibility
 
-**`components/examples/`:**
-- Purpose: Showcase components demonstrating how to use UI components
-- Contains: ~18 example files showing component usage in context
-- Key files: `component-showcase.tsx` (main landing showcase), `theme-selector.tsx` (theme examples)
-- Integration: Embedded in documentation and home page
+**components/ui/cypher/**
+- Purpose: Terminal/cyberpunk aesthetic variants of UI components
+- Contains: Themed wrappers around base UI components (e.g., `button.tsx` wraps `../button.tsx`)
+- Adds: CypherCN font styling, glow effects, square corners, bracket decorations `[text]`
+- Files: `styles/cyberpunk.css` contains shared terminal aesthetic CSS
 
-**`components/forms/`:**
-- Purpose: Complex form components with validation
-- Contains: `submit-project-form.tsx` (Zod + TanStack Form validated form)
-- Pattern: Forms use TanStack Form for state management, Zod for validation, Field components for structure
+**components/ui/cypher/blocks/**
+- Purpose: Complete, documented page components for specific use cases
+- Contains: 17 specialized components: MainMenu, CharacterSheet, LoginForm, PlayerProfileCard, QuestLog, VictoryScreen, etc.
+- Key files: `dialogue.tsx`, `character-sheet.tsx`, `pause-menu.tsx`, `leaderboard.tsx`
+- Usage: Documented in `/docs/blocks/` with examples and implementation details
 
-**`components/hooks/`:**
-- Purpose: Custom React hooks
-- Contains: `use-mobile.ts` (responsive mobile detection hook)
-- Location: Hooks can also be in `hooks/` directory at root level
+**components/examples/**
+- Purpose: Interactive showcases demonstrating component usage
+- Contains: ComponentShowcase (large demo showing many components), Calendar examples, ComboBox, DatePicker, Drawer, etc.
+- Key files: `component-showcase.tsx` (main showcase used on home page and dashboard)
+- Pattern: Stateful components showing component variations and interactions
 
-**`hooks/`:**
-- Purpose: Root-level custom React hooks
-- Contains: `use-mobile.ts` (media query hook for responsive behavior)
+**config/**
+- Purpose: Application configuration and constants
+- Contains: `nav-items.ts` - Navigation structure and component/block listings
+- Exports: `navItems` object used in sidebars, `TOP_LEVEL_SECTIONS` for header navigation
+- Scope: Component names, documentation URLs, section labels
 
-**`lib/`:**
-- Purpose: Utility functions, configuration, and helpers
-- Contains: ~7 files providing core functionality
-- Key files:
-  - `utils.ts`: `cn()` utility for Tailwind class merging
-  - `themes.ts`: Complete theme definitions and color palettes (~330 lines)
-  - `metadata.ts`: SEO metadata templates and image paths
-  - `source.ts`: Fumadocs source loader for documentation
-  - `highlight-code.ts`: Syntax highlighting with Shiki
-  - `layout.shared.ts`: Layout option defaults
-
-**`server/`:**
-- Purpose: Server-side operations and database mutations
-- Contains: `projects.ts` with `createProject()` server action
-- Pattern: Functions marked with `"use server"` directive
-- Access: Called directly from client components via Server Action mechanism
-
-**`db/`:**
-- Purpose: Database schema and ORM configuration
-- Contains: `drizzle.ts` (Drizzle client setup), `schema.ts` (table definitions)
-- Database: Neon serverless PostgreSQL
-- Tables: `projects` table for submitted projects (id, name, url, createdAt, updatedAt)
-
-**`content/docs/`:**
+**content/docs/**
 - Purpose: MDX documentation source files
-- Contains: Component guides, block patterns, tutorials
-- Organization: `docs/components/`, `docs/blocks/`, `docs/guides/`
-- Integration: Loaded by Fumadocs, served at `/docs/*` routes
+- Contains: Markdown/MDX files organized by topic
+- Structure:
+  - `components/` - Individual component documentation pages
+  - `blocks/` - Block component documentation (gaming, authentication, dashboard, calendar, charts)
+  - Root `.mdx` files - Getting started, installation guides
+- Format: Front-matter metadata (title, description) + MDX content with embedded React components
 
-**`config/`:**
-- Purpose: Application configuration and navigation
-- Contains: `nav-items.ts` with component list and navigation structure
-- Key exports: `navItems` object (header, sidebar nav), `TOP_LEVEL_SECTIONS`
+**db/**
+- Purpose: Database schemas and data persistence
+- Contains: Drizzle ORM schema definitions
+- Current status: Present but minimal usage (no active database connections in analyzed code)
 
-**`types/`:**
-- Purpose: TypeScript type definitions
-- Contains: `use-react-screenshot.d.ts` (type stubs for external libraries)
+**docs/**
+- Purpose: Generated documentation (build output)
+- Generated by: Fumadocs during build
+- Not committed: Build artifact
+
+**hooks/**
+- Purpose: Custom React hooks
+- Contains: `use-mobile.ts` - Responsive hook detecting mobile viewport
+- Scope: Reusable hook logic shared across components
+
+**lib/**
+- Purpose: Utility functions and shared logic
+- Key files:
+  - `utils.ts` - `cn()` for merging class names
+  - `themes.ts` - Theme definitions and variant helpers (16KB+ of theme data)
+  - `metadata.ts` - SEO metadata generation
+  - `package.ts` - Registry package loader for component distribution
+  - `source.ts` - Fumadocs source loader for documentation
+  - `highlight-code.ts` - Syntax highlighting utilities
+  - `layout.shared.ts` - Layout constant (header height)
+- Pattern: Pure functions, no side effects, export named functions
+
+**public/**
+- Purpose: Static assets served without processing
+- Contains: Images, fonts, favicons, manifests
+- Accessible at: `/filename` in browser
+
+**server/**
+- Purpose: Server-side utilities (for Server Components, API routes)
+- Currently minimal usage in codebase
+- Pattern: Functions safe for server-only execution
+
+**types/**
+- Purpose: TypeScript type definitions and interfaces
+- Contains: Application-wide types, component prop types
+- Scope: Shared types used across multiple files
 
 ## Key File Locations
 
 **Entry Points:**
-- `app/layout.tsx`: Root layout - theme provider, analytics, header/footer setup
-- `app/page.tsx`: Home page - component showcase and landing content
-- `app/docs/[[...slug]]/page.tsx`: Dynamic docs pages powered by Fumadocs
-- `app/api/search/route.ts`: Full-text search API using Fumadocs + Orama
+- `app/layout.tsx` - Root layout with providers (ThemeProvider, SidebarProvider, RootProvider from fumadocs)
+- `app/page.tsx` - Home page with ComponentShowcase
+- `app/docs/[[...slug]]/page.tsx` - Catch-all docs page renderer
+- `app/api/search/route.ts` - Search endpoint
+- `app/r/[component]/route.ts` - Registry API endpoint
 
 **Configuration:**
-- `next.config.ts`: Next.js configuration
-- `tailwind.config.ts`: Tailwind CSS configuration
-- `drizzle.config.ts`: Drizzle ORM migration configuration
-- `tsconfig.json`: TypeScript configuration with path aliases (`@/*` → `./`)
-- `biome.jsonc`: Biome linter/formatter configuration
-- `.env.local`: Environment variables (DATABASE_URL, NEXT_PUBLIC_BASE_URL)
+- `tsconfig.json` - TypeScript config with path aliases (`@/*` → root), fumadocs collections
+- `next.config.ts` - MDX integration, cache settings
+- `tailwind.config.ts` - Tailwind CSS customization
+- `biome.json` - Linting and formatting rules
+- `registry.json` - Component registry definition
 
 **Core Logic:**
-- `server/projects.ts`: Server action for creating projects
-- `db/schema.ts`: Drizzle schema for projects table
-- `lib/themes.ts`: Complete theme color definitions (~330 lines)
-- `components/profile-creator.tsx`: Interactive profile card builder (~200 lines)
-- `components/data-table.tsx`: Reusable data table component (~260 lines)
-
-**Styling:**
-- `app/globals.css`: Global styles and CSS variables
-- `app/retro-globals.css`: Alternative retro styling (not primary)
-- `components/ui/cypher/styles/cyberpunk.css`: Terminal aesthetic styles
+- `lib/package.ts` - Registry package loader (reads registry.json, loads file contents)
+- `lib/themes.ts` - Theme definitions and helpers
+- `lib/source.ts` - Documentation source loader
+- `components/app-sidebar.tsx` - Main navigation sidebar
+- `components/theme-provider.tsx` - Theme context setup
+- `components/blocks-sidebar.tsx` - Blocks documentation navigation
 
 **Testing:**
-- No dedicated `__tests__` directory found
-- Tests would follow convention: `*.test.ts`, `*.spec.ts` co-located with source
+- No test files found in source code (`.test.ts`, `.spec.ts` not present)
+- Testing infrastructure: Not configured (no jest.config, vitest.config, etc.)
 
 ## Naming Conventions
 
 **Files:**
-- Page components: `page.tsx` (Next.js convention)
-- Layout components: `layout.tsx` (Next.js convention)
-- Server actions: `*.ts` (lowercase, descriptive name, e.g., `projects.ts`)
-- UI components: PascalCase.tsx (e.g., `Button.tsx`, `Card.tsx`)
-- Utilities: camelCase.ts (e.g., `utils.ts`, `metadata.ts`)
-- MDX docs: kebab-case.mdx (e.g., `button.mdx`, `health-bar.mdx`)
+- **Components:** kebab-case + `.tsx` (e.g., `submit-project-form.tsx`, `site-header.tsx`)
+- **Utilities:** kebab-case + `.ts` (e.g., `highlight-code.ts`, `use-mobile.ts`)
+- **MDX Documentation:** kebab-case + `.mdx` (e.g., `character-sheet.mdx`, `difficulty-select.mdx`)
+- **Configuration:** kebab-case + `.ts` (e.g., `nav-items.ts`, `biome.json`)
 
 **Directories:**
-- Feature routes: lowercase (e.g., `/dashboard`, `/profile-creator`)
-- Component library dirs: lowercase (e.g., `components/ui/cypher`)
-- Content structure: lowercase with hyphens (e.g., `docs/components/`, `docs/blocks/gaming/`)
+- **Feature directories:** kebab-case plural when containing multiple related files (e.g., `ui/`, `examples/`)
+- **Route directories:** kebab-case matching URL structure (e.g., `docs/`, `api/`, `profile-creator/`)
+- **Grouped subdirectories:** Logically grouped (e.g., `cypher/blocks/`, `cypher/styles/`)
 
-**Functions & Exports:**
-- Components: PascalCase (e.g., `Button`, `ProfileCreator`)
-- Hooks: camelCase with `use` prefix (e.g., `useForm`, `useMobile`)
-- Utilities: camelCase (e.g., `cn()`, `highlightCode()`)
-- Types/Interfaces: PascalCase with suffixes (e.g., `ButtonProps`, `CyphercnButtonProps`)
+**Components:**
+- **Function components:** PascalCase (e.g., `function Button()`, `export default function Home()`)
+- **Hooks:** camelCase with `use` prefix (e.g., `useMobile()`)
+- **Utility functions:** camelCase (e.g., `cn()`, `getPackage()`, `getPage()`)
+- **Types/Interfaces:** PascalCase, often suffixed with context (e.g., `CyphercnButtonProps`, `RegistryItem`)
+
+**Constants:**
+- **Theme names:** camelCase (e.g., `zombie`, `terminal`, `hacker`)
+- **Navigation items:** camelCase nested objects (e.g., `navItems.header`, `navItems.navMain`)
+- **CSS classes:** kebab-case (Tailwind convention, plus custom `cyphercn` class for font)
 
 ## Where to Add New Code
 
-**New Feature (Page Route):**
-- Primary code: `app/[feature-name]/page.tsx` for page component
-- Layout: `app/[feature-name]/layout.tsx` if specialized layout needed
-- Shared components used by page: Add to `components/` not directly in page
-- Server operations: Add to `server/[feature-name].ts` or extend `server/projects.ts`
-- Tests: Create `app/[feature-name]/__tests__/page.test.tsx`
+**New UI Component:**
+- Base component: `components/ui/{component-name}.tsx`
+- Cypher variant: `components/ui/cypher/{component-name}.tsx`
+- Tests: None currently (add to same directory if implementing)
+- Documentation: `content/docs/components/{component-name}.mdx`
+- Example: `components/examples/{component-name}.tsx` (if interactive demo needed)
+- Register: Add to `config/nav-items.ts` in components array
 
-**New Component/Module:**
-- Implementation: `components/[category]/[ComponentName].tsx` if reusable
-- If UI component: `components/ui/[ComponentName].tsx` or `components/ui/cypher/[ComponentName].tsx` for themed variant
-- Exports: Use named exports, optionally with barrel file
-- Tests: `components/[category]/__tests__/[ComponentName].test.tsx`
+**New Page/Route:**
+- Implementation: `app/{route-path}/page.tsx` (follows Next.js file routing)
+- Layout: Create `app/{route-path}/layout.tsx` if special layout needed
+- Navigation: Add link to `config/nav-items.ts` if part of main nav
+- Example: New page at `/submit-project` goes in `app/submit-project/page.tsx`
 
-**New Utility/Helper:**
-- Shared utilities: `lib/[utility-name].ts`
-- Hooks: `hooks/[hook-name].ts` or `components/hooks/[hook-name].ts`
-- Server functions: `server/[domain].ts`
-- Database operations: `db/[operations].ts` (extended from `schema.ts`)
+**New Block Component:**
+- Implementation: `components/ui/cypher/blocks/{block-name}.tsx`
+- Documentation: `content/docs/blocks/{category}/{block-name}.mdx`
+- Add example: `components/examples/{block-name}.tsx` (optional)
+- Register: Add reference to `config/nav-items.ts` if needed
 
-**New Theme/Styling:**
-- CSS: `components/ui/[theme-name]/styles/[theme].css`
-- CVA variants: Add to existing component files in `components/ui/`
-- Theme colors: Extend `lib/themes.ts` with new palette
+**Utility/Helper:**
+- Shared across app: `lib/{helper-name}.ts`
+- Page-specific: Keep in same directory as usage
+- Type definitions: Add corresponding export in `types/` if exported
+- Example: `lib/utils.ts` for `cn()`, `lib/package.ts` for registry loading
 
-**New Documentation:**
-- Component docs: `content/docs/components/[component-name].mdx`
-- Block/pattern docs: `content/docs/blocks/[category]/[block-name].mdx`
-- Guide docs: `content/docs/guides/[guide-name].mdx`
+**Documentation:**
+- Component docs: `content/docs/components/{component-name}.mdx`
+- Block docs: `content/docs/blocks/{category}/{block-name}.mdx`
+- Guide docs: `content/docs/{guide-topic}.mdx`
+- Front-matter required: `title`, `description` (used for metadata, navigation)
+
+**API Endpoint:**
+- Implementation: `app/api/{endpoint-path}/route.ts`
+- Validation: Use Zod schemas (e.g., in route handler)
+- Analytics: Track via `@vercel/analytics/server` if needed
+- Error handling: Try-catch with notFound() or NextResponse.json()
 
 ## Special Directories
 
-**`.next/`:**
-- Purpose: Next.js build output and development server cache
-- Generated: Yes (build time)
-- Committed: No (.gitignore'd)
+**node_modules/:**
+- Purpose: Installed npm packages
+- Generated: By pnpm install
+- Committed: Not committed (.gitignored)
+- Size: Large (~800MB+)
 
-**`node_modules/`:**
-- Purpose: Installed npm dependencies
-- Generated: Yes (pnpm install)
-- Committed: No (.gitignore'd)
+**.next/:**
+- Purpose: Next.js build output and cache
+- Generated: By `pnpm build` or `pnpm dev`
+- Committed: Not committed (.gitignored)
+- Contents: Pre-compiled pages, cached files, manifests
 
-**`public/`:**
-- Purpose: Static assets served directly at root
-- Generated: No
-- Committed: Yes
-- Contains: Favicons, OG images, static component preview images
+**.planning/codebase/:**
+- Purpose: GSD analysis documents (ARCHITECTURE.md, STRUCTURE.md, CONVENTIONS.md, etc.)
+- Committed: Yes (tracked in git for reference)
+- Owner: GSD mapping tools
 
-**`.planning/`:**
-- Purpose: GSD planning documents and codebase analysis
-- Generated: Yes (by GSD tools)
-- Committed: Yes
-- Contains: STACK.md, ARCHITECTURE.md, STRUCTURE.md, TESTING.md, CONCERNS.md, etc.
-
-**`.claude/skills/`:**
-- Purpose: AI assistant skill definitions for prompting
-- Generated: Manual
-- Committed: Yes
-- Contains: Reusable prompt snippets for common patterns (shadcn conventions, registry patterns, etc.)
+**.source/:**
+- Purpose: Source files for fumadocs collections
+- Role: Feed into fumadocs-mdx for documentation generation
+- Content: Raw markdown/MDX before processing
 
 ---
 
-*Structure analysis: 2026-02-15*
+*Structure analysis: 2026-03-04*

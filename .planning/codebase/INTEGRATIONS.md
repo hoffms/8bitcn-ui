@@ -1,107 +1,124 @@
 # External Integrations
 
-**Analysis Date:** 2026-02-15
+**Analysis Date:** 2026-03-04
 
 ## APIs & External Services
 
 **GitHub API:**
-- Contributors endpoint - Fetches repository contributors for display
+- GitHub Contributor API - Used to fetch contributors list for `/contributors` page
   - Endpoint: `https://api.github.com/repos/jubscodes/cyphercn-ui/contributors`
-  - Usage: `app/contributors/page.tsx` - Displays list of project contributors
-  - Auth: OAuth token via `GITHUB_TOKEN` env var
-  - SDK/Client: Native fetch API (no SDK)
+  - Implementation: `app/contributors/page.tsx` (lines 39-46)
+  - Auth: Optional via `GITHUB_TOKEN` environment variable
+  - Purpose: Display contributor avatars, names, and contribution counts
+  - Repo: `jubscodes/cyphercn-ui`
 
-**Wandry Analytics:**
-- RSS feed generation for component registry
-  - Package: `@wandry/analytics-sdk` 1.16.0
-  - Usage: `app/rss.xml/route.ts` - Generates RSS feed with component metadata
-  - Purpose: Track and publish component library updates
-  - Requires: GitHub integration for last-edit metadata
+**GitHub GraphQL/REST (RSS Feed):**
+- Used in `/rss.xml/route.ts` for retrieving last commit date for components
+  - SDK: `@wandry/analytics-sdk` provides GitHub integration
+  - Auth: `process.env.GITHUB_TOKEN` required (environment variable)
+  - Purpose: Populate RSS feed with accurate publication dates based on last edit
 
 ## Data Storage
 
 **Databases:**
 - PostgreSQL (Neon Serverless)
-  - Connection: Via `DATABASE_URL` environment variable
-  - Client: `@neondatabase/serverless` 1.0.2 (HTTP-based serverless driver)
-  - ORM: Drizzle ORM 0.45.1
+  - Provider: Neon Database
+  - Connection: `process.env.DATABASE_URL` (serverless connection string)
+  - Client: `@neondatabase/serverless` via `neon()` function
+  - ORM: Drizzle ORM `drizzle-orm/neon-http`
   - Schema location: `db/schema.ts`
-  - Tables: `projects` table (id, name, url, createdAt, updatedAt)
-  - Client instance: Initialized in `db/drizzle.ts` with neon HTTP client
+  - Connection setup: `db/drizzle.ts` (lines 1-11)
+  - Tables defined:
+    - `projects` - Stores project submissions from `/submit-project` page
+      - Fields: `id` (UUID), `name`, `url` (unique), `createdAt`, `updatedAt`
+  - Migration tool: Drizzle Kit with migrations in `db/migrations/`
 
 **File Storage:**
-- Local filesystem only
-  - User assets: `public/` directory
-  - Content: `content/docs/` for MDX documentation
-  - Component registry: `registry.json` file
-
-**Search/Indexing:**
-- Orama (embedded indexing via Fumadocs)
-  - Documentation: Referenced in `app/api/search/route.ts`
-  - Purpose: Full-text search for documentation
-  - SDK/Integration: Via Fumadocs search plugin (`fumadocs-core/search/server`)
-  - Language support: English configured
+- Local filesystem only for static assets
+  - Public assets: `public/` directory
+  - Documentation content: `content/docs/` directory (MDX files)
+  - Component registry: `registry.json` in project root
 
 **Caching:**
-- None detected - HTTP caching headers used for API responses
+- Next.js built-in caching
+  - RSS feed: 3600s (1 hour) with stale-while-revalidate for 86400s (24 hours)
+  - Cache-Control headers set in `app/rss.xml/route.ts` (lines 62-66)
 
 ## Authentication & Identity
 
 **Auth Provider:**
-- None detected - No authentication framework integrated
-- GitHub authentication: OAuth-style token-based (GitHub API only, not for user login)
-- No user login system - Public access only with GitHub API integration for metadata
+- No centralized auth system (custom/minimal)
+- GitHub OAuth implied for future integrations (due to GITHUB_TOKEN requirement)
+- Anonymous access for most features
+- No login flows implemented (routes exist but are stubs: `app/login/page.tsx`, `app/login-with-image/page.tsx`)
 
 ## Monitoring & Observability
 
-**Analytics:**
-- Vercel Analytics 1.6.1
-  - Package: `@vercel/analytics/react`
-  - Loaded in: `app/layout.tsx`
-  - Purpose: Web vitals and performance tracking
-
-- Speed Insights 1.3.1
-  - Package: `@vercel/speed-insights/next`
-  - Loaded in: `app/layout.tsx`
-  - Purpose: Core Web Vitals monitoring
+**Error Tracking:**
+- Sentry: Not detected
+- Custom error logging: Only via `console.error()` in API routes
 
 **Logs:**
-- Console-based logging (no external logging service detected)
-- Development: `APP_ENV === "development"` check in `app/layout.tsx`
+- Console logging only
+  - Examples in `app/rss.xml/route.ts` (line 23 - warning for missing categories)
+  - Examples in `app/r/[component]/route.ts` (line 28 - error handling)
+  - Examples in `app/r/registry.json/route.ts` (line 14 - error handling)
 
-**Error Tracking:**
-- None detected - No error tracking service (Sentry, Rollbar, etc.) integrated
+**Analytics:**
+- Vercel Analytics (Production only)
+  - SDK: `@vercel/analytics/react` and `@vercel/analytics/server`
+  - Integration points:
+    - `app/layout.tsx` (line 65) - Client-side Analytics component
+    - `app/r/registry.json/route.ts` (lines 10-12) - Tracks "Registry download" events
+    - `app/r/[component]/route.ts` (lines 24-26) - Tracks individual component downloads
+  - Conditional tracking: Only active in production (`process.env.NODE_ENV === "production"`)
+
+**Performance Monitoring:**
+- Vercel Speed Insights
+  - SDK: `@vercel/speed-insights/next`
+  - Integration: `app/layout.tsx` (line 66) - SpeedInsights component
+  - Monitors Web Vitals automatically
+
+**Wandry Analytics SDK:**
+- Package: `@wandry/analytics-sdk` 1.16.0
+- Integrations:
+  - Registry event tracking: `proxy.ts` (lines 5-8)
+    - Function: `captureRegistryEvent()` for all requests
+    - Auth token: `process.env.NEXT_PUBLIC_WANDRY_ANALYTICS_TOKEN`
+  - RSS feed generation: `app/rss.xml/route.ts` (line 2)
+    - Function: `generateRegistryRssFeed()` with GitHub integration
+- Purpose: Track component registry access and provide RSS feed functionality
 
 ## CI/CD & Deployment
 
 **Hosting:**
-- Assumed Vercel (based on @vercel packages and Next.js optimization)
-- Git-based deployment (supports typical Vercel/GitHub integration)
+- Vercel - Indicated by use of Vercel Analytics, Speed Insights, and Next.js 16+
+- Target: Production environment via `process.env.NODE_ENV === "production"` checks
 
 **CI Pipeline:**
-- Husky 9.1.7 - Git pre-commit hooks
-  - Config: `.husky/` directory
-  - Usage: Runs linters via lint-staged on staged files before commit
+- Git hooks via Husky
+- Pre-commit linting via lint-staged
+- Automated formatting via Biome/Ultracite
+- No external CI service detected (e.g., GitHub Actions config not found)
 
-- Lint-staged 16.2.7 - Staged file linting
-  - Config: `lint-staged` field in package.json
-  - Runs: `ultracite check` on staged TypeScript, JavaScript, JSON, CSS, and Markdown files
+**Build Process:**
+- Next.js build: `next build`
+- Development: `next dev` with hot reload
+- Production: `next start`
 
-**Environment Configuration:**
+## Environment Configuration
 
 **Required env vars:**
-- `DATABASE_URL` - PostgreSQL connection string (required, throws error if missing in `drizzle.config.ts`)
-- `GITHUB_TOKEN` - GitHub API token for last-edit tracking in RSS feed (used in `app/rss.xml/route.ts`)
-
-**Optional env vars:**
-- `NEXT_PUBLIC_BASE_URL` - Base URL for documentation (referenced in `app/rss.xml/route.ts`)
-- `NEXT_PUBLIC_WANDRY_ANALYTICS_TOKEN` - Wandry Analytics token (loaded in `app/layout.tsx` analytics)
-- `APP_ENV` - Environment detection ("development" checked in `app/layout.tsx`)
+- `DATABASE_URL` - PostgreSQL connection string (required, validated in `db/drizzle.ts` and `drizzle.config.ts`)
+- `GITHUB_TOKEN` - GitHub API token for RSS feed generation and component metadata (required in `app/rss.xml/route.ts`)
+- `NEXT_PUBLIC_WANDRY_ANALYTICS_TOKEN` - Public analytics token for Wandry SDK (optional, used in `proxy.ts`)
+- `NODE_ENV` - Set by deployment platform (development/production)
+- `APP_ENV` - Development indicator for showing debug screen (optional, checked in `app/layout.tsx`)
 
 **Secrets location:**
-- Environment variables stored in deployment platform (likely Vercel environment config)
-- No `.env` files committed to repository
-- `.env*` files are ignored/not present in working directory
+- Environment variables: `.env.local`, `.env.production`, or deployment platform (e.g., Vercel dashboard)
+- No `.env` file committed to git (per `.gitignore`)
+- Secrets never exposed in client code (only `NEXT_PUBLIC_WANDRY_ANALYTICS_TOKEN` is public)
 
 ## Webhooks & Callbacks
 
@@ -109,31 +126,27 @@
 - None detected
 
 **Outgoing:**
-- None detected
+- None detected currently
+- Future capability: Wandry SDK may support webhooks for analytics
 
-## Registry & Component Distribution
+## Registry Integration
 
 **Component Registry:**
-- `registry.json` - Component package registry file
-- API route: `app/r/registry.json/route.ts` - Serves component registry
-- Usage: Component installation and distribution (shadcn/ui compatible format)
+- Registry location: `r/registry.json` endpoint served at `/r/registry.json`
+- Format: shadcn/ui registry JSON schema (imported from `shadcn/schema`)
+- Consumption: Via shadcn CLI: `pnpm dlx shadcn@latest add @cyphercn/{component}`
+- Custom registry endpoint: `https://cyphercn.com/r/{name}.json` (configured in `components.json`)
+- Individual component routes: `/r/{component}.json`
+  - Served by `app/r/[component]/route.ts`
+  - Includes static generation for all component names via `generateStaticParams()`
 
-**Component Retrieval:**
-- API route: `app/r/[component]/route.ts` - Serves individual component code
-- Format: Compatible with shadcn/ui CLI for component installation
-
-## Documentation & Content
-
-**Documentation Framework:**
-- Fumadocs MDX 14.2.6 - MDX-based documentation site
-- Source: `content/docs/` directory
-- Configuration: `source.config.ts` and `.source/source.config.mjs`
-- Deployed at: `/docs` URL path with search capability
-
-**Fonts:**
-- Google Fonts via Next.js optimization (`next/font/google`)
-- Fonts: Geist Sans, IBM Plex Mono (loaded in `app/layout.tsx`)
+**Documentation Integration:**
+- Framework: Fumadocs MDX
+- Content source: `content/docs/` directory with MDX files
+- Search: Full-text search via Fumadocs/Orama with English language support
+- Search endpoint: `app/api/search/route.ts`
+  - Uses `createFromSource()` from `fumadocs-core/search/server`
 
 ---
 
-*Integration audit: 2026-02-15*
+*Integration audit: 2026-03-04*
